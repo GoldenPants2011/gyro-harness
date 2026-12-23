@@ -9254,3 +9254,11 @@ star5615: A 1.598 / B 1.665 / C 1.841   ← 唯一 C 更差的包
 - 最终测试：`:app:testDebugUnitTest` → **89 suites / 235 tests / 1 skipped / 0 failures**（约 80 s，脱敏后复跑）。
 - 重新构建 release APK：`gyroharness-1.64.0-release.apk`，60,303,267 B，新 SHA-256 `7ACEFECA45F02AF8A291CDCB33498E58224568A70F1FB2CB730035CA31059763`（旧 hash 已作废），`apksigner verify` 通过（v2=true，证书指纹不变）；`reference/release-notes-1.64.0.md` 的 APK SHA-256 已同步更新。
 - 本轮仍**未推送、未建 Release、无 remote**；需下一轮用户确认目标 GitHub 仓库/SSH 后推送 fresh `main` 并上传该新 APK。
+
+## 293. GitHub 公开发布（2026-12-24）
+
+- 新建公开仓库：<https://github.com/GoldenPants2011/gyro-harness>（SSH `git@github.com:GoldenPants2011/gyro-harness.git`）；采用**全新根提交历史**（`3a800c42bcfed6ea664cb86001cfb1621da42834`，`chore: prepare public release 1.64.0 ...`），不含旧上游 `star-positioning` 历史、不含 `docs/`/`field-inbox*/`；首次 `git push -u origin main` 成功（`main -> main`，SSH 认证账号 GoldenPants2011）。
+- 发布版本：**1.64.0（versionCode 148）**，tag `v1.64.0`；GitHub Release：<https://github.com/GoldenPants2011/gyro-harness/releases/tag/v1.64.0>。
+- Release 资产：`gyroharness-1.64.0-release.apk`（60,303,267 B，v2 签名，证书 SHA-256 `D2:F7:...:AA:E7` 与 keystore 一致；APK SHA-256 `7ACEFECA45F02AF8A291CDCB33498E58224568A70F1FB2CB730035CA31059763`）。
+- 发布前再次确认：`tools/privacy_audit.py` 公共范围 0 findings；`git ls-files` 无 docs/field-inbox/keystore；release APK dex/资源未发现采集坐标/个人用户名/设备标识/token；默认测试 89 suites / 235 tests / 1 skipped / 0 failures。
+- 备注：release 签名与 debug 不同，安装 release 前需卸载旧 debug 版本（备份本地采集包/设置）；keystore/密码位于项目外并需离线备份。
