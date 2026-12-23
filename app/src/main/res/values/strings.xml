@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- 独立副本：与 star-positioning 的"星光定位"区分开 -->
+  <string name="app_name">北辰星图</string>
+  <string name="harness_name">北辰星图</string>
+</resources>

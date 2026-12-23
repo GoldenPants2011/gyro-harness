@@ -1,0 +1,43 @@
+# === 现场采集数据（含精确位置/GNSS 真值/原始帧；体积大，绝不入库）===
+field-inbox/
+field-inbox-*/
+*.zip
+
+# === 本地文档/真机截图/诊断报告/审计材料（仅保留本地）===
+docs/
+
+# === 备份快照（不纳入版本库）===
+0.9.16bak/
+real-images/
+
+# === 签名密钥与凭据（release keystore 应放在项目外，例如 ../../release-keys）===
+*.jks
+*.keystore
+*.p12
+keystore.properties
+release-keys/
+.env
+*.pem
+
+# === 构建产物 / 工具缓存 ===
+.gradle/
+build/
+app/build/
+.kotlin/
+local.properties
+*.apk
+*.aab
+*.iml
+.idea/
+*.hprof
+captures/
+.cxx/
+__pycache__/
+*.pyc
+
+# === 系统/工具 ===
+Thumbs.db
+.DS_Store
+*.log
+*.swp
+*~

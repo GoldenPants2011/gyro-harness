@@ -1,0 +1,212 @@
+# 北辰星图（Gyro Harness）· 星图定北 / 盲对时 / 天文与 IMU 标定
+
+> 包名：**`com.dsh.gyroharness`** · 版本：**1.64.0（versionCode 148）** · minSdk 30 / targetSdk 37
+> 入口：`com.dsh.starpos.harness.GyroHarnessActivity` · 开源许可：**GPL-3.0-or-later**（见 [LICENSE](LICENSE)）
+> 关键词：星图定北、盲对时、经纬度解算、电子罗盘、IMU 标定、DE440s、HYG 星表、离线评测
+
+本项目是从 `star-positioning` 天文定位工程演化出来的独立 Android 应用：在 GNSS 被拒止或没有网络时，用手机相机 + 星图/日月 + IMU 解出**真北方向、UTC 对时与位置**；同时提供 IMU/相机标定、诊断可视化与 PC 离线批量评测工具。它是测量/实验工具，不是消费级导航；结果会显式标注误差、置信度与退化提示。
+
+> 公开仓库不包含现场采集数据、截图与诊断材料：`field-inbox*/`、`docs/` 等已被 git 忽略，只保留在本机。仓库内的说明、测试样例坐标均已模糊/替换为占位值。
+
+---
+
+## 1. 功能总览
+
+### 1.1 首页与「状态聚合」
+- 启动页：北辰星图 Logo、版本、原理说明、使用说明、状态聚合、关于。
+- **状态聚合**显示相机/定位权限、**星历（DE440s 自动启用/校验结果）**、站点、标定摘要、陀螺采样率、NTP 钟差、上次解算结果等。
+- 底部主标签：**首页 / 陀螺罗盘 / 星图 / 设置**。
+
+### 1.2 陀螺罗盘（电子罗盘）
+- 红针 = **磁北在屏幕上的方向**（不是箭头指北固定不动）；说明「机头方位 / 象限 / 倾角 / 水平」。
+- 磁北优先由 **加速度计 + 磁力计直接解算**（`Hmat.attitudeFromAccelMag`），仅传感器退化/无磁力计时回退系统 `TYPE_ROTATION_VECTOR`；避免系统融合方位在室内被干扰到反向。
+- 可**锁定解算真北**：锁定后蓝针=解算真北，按陀螺跟踪转动；方位过期/竖持姿态会拒绝锁定。
+- 磁场强度 `>65 µT` 或 `<25 µT` 显示偏强/偏弱警告（室内磁干扰下指向不可靠）。
+
+### 1.3 星图定北（核心）
+- **拍照/选取历史采集包 → 星点检测 → 星图识别（Wahba 姿态）→ ICRS→TOD 岁差/章动 → 由重力+相机↔IMU 外参+星垂得到天顶 → `SolveChain` 同时解出真北与 UTC**。
+- 支持**星图盲对时 + 真北**、**太阳法 / 月亮法**（盘心/亮部拟合与日月高度模型）；`SunFix/MoonFix` 在没有星解的日月帧上会回退 `FieldAnalyzer.gravityAt` 求天顶。
+- 固定内置 **NASA/JPL DE440s**（太阳/月亮/行星统一星历；32.7 MB，首次启动自动复制校验；缺失回退旧 Meeus/根数模型）；默认 **hybrid 星表**（HYG v4.1 自行传播到 J2026.5，按拍摄时刻继续传播），J2000/J2016；三套星表均内置。
+- 站点与对准：当前站点/常用站点（导入文本/JSON）、GNSS 参考对照（同一帧只换站点坐标）；NTP 对时；`utcExposureMidMs` 曝光中点修正 UTC；重力窗口锚定曝光中点+陀螺补偿。
+- 「星图」页顶部状态条：**预检 / GNSS 真值 / 标定 / 天顶误差示意**。天顶误差示意是独立全屏 overlay，打开后底部主标签隐藏。
+
+### 1.4 标定（设置 → 标定）
+- **IMU 陀螺零偏（任意姿态拟合）**：6–12 个任意稳定姿态，LM 同时拟合零偏 `b` 与重力模长 `g`；只拟合 `b+g`，不含刻度/轴间（由 AccelMap/星空自标定）；保存前不覆盖旧零偏，保存后锁定防重复。旧六面法/60 秒入口隐藏兼容。
+- **相机 ↔ IMU 外参**：星空手眼 8 帧自动解算 + 安全闸；**非星空外参**：垂线外参采集（8 帧手动）与垂线外参评估（选线解算，只保存候选/可建 profile）。
+- **两体天顶拟合 / 星垂评估**：日月高度残差法 + 星图天顶法（ICRS→TOD、光行/折射/重力中点补偿）；按外参指纹联动。
+- **成对 Profile 管理/切换**：外参 + 星垂绑定为 profile，可冻结/新星垂拟合/切换；默认解算使用当前 active profile（旧包内历史标定快照不覆盖当前配置；跨终端复核另议）。
+- **内参标定（点阵）**：内置可导出打印的 A4 点阵图（9×13 点、20 mm 间距、117 点；PDF 第 1 页纯点阵可打印、PNG 300 dpi），一键导出 PDF/PNG 到 `下载/StarPosition` 或打开/打印；「开始内参标定（采集 12 帧）」进入采集页手动逐帧采集（AE/AF 自动）；桌面 `tools/calibrate_intrinsics.py` 求解 `calibration.json`，外部私有目录优先读取。
+- 当前 cam0 有 Android Camera2 硬件 `calibration` 内参（4096×3072：fx/fy/cx/cy，`LENS_DISTORTION` 为 0），历史验证其畸变对星光匹配影响很小；其它 cam 未验证。仅模组维修/更换、对焦异常或来源非 calibration 才需点阵重标。
+
+### 1.5 诊断与数据
+- **天顶误差示意**：真实星光包亮度图叠加 RA/Dec 网格、模型天顶、GNSS 真天顶、星对矢量天顶、最亮匹配星与放大误差矢量；支持翻帧/翻包、竖/横版、全屏连续旋转、PNG/CSV 导出；无 GNSS 真值时仅显示相对离散并明确标注非真误差。
+- **DiagLog**：每条日志即时 flush；`recent/recentText` 合并历史去重；可导出/分享诊断日志；采集包/会话管理、清理（保留 ZIP/回收站）与历史包解算。
+- **跨终端解算快照**：采集包记录当时外参/星垂/零偏/site/NTP/星表标签用于追溯；本机默认使用当前 active profile 解算。
+
+---
+
+## 2. 构建与测试
+
+工具链（本机开发环境，可按自己的 JDK/Android SDK 调整）：
+
+```powershell
+. <你的工具链>/env.ps1               # 激活 JDK21 / Android SDK / Gradle（按本机安装位置调整）
+cd gyro-harness
+.\gradlew.bat :app:assembleDebug    # -> app/build/outputs/apk/debug/gyroharness-1.64.0-debug.apk
+.\gradlew.bat :app:testDebugUnitTest
+```
+
+- 默认快测试约 **89 suites / 235 tests**（约 1 分钟；包含算法/回归/核心真机样例；full analysis 诊断类默认排除，用 `-PfullAnalysis=true --tests "com.dsh.starpos.XxxTest"` 单独跑）。
+- 其它 Gradle 任务：`:app:offlineEval -PofflineConfig=<config.txt>`（PC 离线批量评测 CLI，见 §4）；`:app:assembleRelease`（release 签名，见 §5）；`lint` 可按需运行。
+
+### 发布签名（release）
+
+密钥与密码**绝不放入仓库**，默认从项目外的 `../../release-keys/keystore.properties` 读取（相对 `gyro-harness`；可用 `GYROHARNESS_KEYSTORE_PROPERTIES` 指向别的路径），也兼容环境变量 `GYROHARNESS_RELEASE_STORE_FILE / _STORE_PASSWORD / _KEY_ALIAS / _KEY_PASSWORD`（旧的 `STARPOS_RELEASE_*`）。
+
+```properties
+# 项目外 keystore.properties（权限仅自己可读；离线备份）
+storeFile=D:/path/outside/repo/gyroharness-release.jks
+storePassword=<random strong password>
+keyAlias=gyroharness-release
+keyPassword=<same or another strong password>
+storeType=PKCS12
+```
+
+```powershell
+.\gradlew.bat :app:assembleRelease
+# -> app/build/outputs/apk/release/gyroharness-1.64.0-release.apk
+```
+
+- 当前开发密钥：**RSA 4096**，`SHA384withRSA`，别名 `gyroharness-release`，有效期 **10000 天**（2026-12-24 → 2054-05-11），证书 SHA-256：`D2:F7:52:90:41:68:38:D4:F0:2F:CF:AF:5B:95:FF:1F:E8:D4:24:F2:F5:DB:EF:4E:96:41:62:F7:FE:29:AA:E7`。**keystore 与密码同样要在项目外备份；丢失将无法更新已发布应用。**
+- 未提供签名配置时，`release` 会退回 `field`（debug）签名，仅用于现场测试、不可作为正式发布；正式发布前请确认 `apksigner verify --print-certs` 的证书指纹与上表一致。
+- 从 debug 签名版切换到正式 release 签名版需先卸载旧版（签名不同 Android 拒绝覆盖安装）；版本号 `appVersionCode/appVersionName` 在 `app/build.gradle.kts` 顶部集中维护。
+
+---
+
+## 3. 代码结构
+
+```text
+gyro-harness/
+├─ app/src/main/kotlin/com/dsh/starpos/
+│  ├─ astro/     星表/星历/岁差章动/折射/相机模型/Wahba 星解/位置解/太阳月亮/星对几何/EphemerisProvider/SpkReader/JplEphemeris
+│  ├─ field/     采集包 SessionFormat/BundleReader、离线 Analyzer（重力窗口/匹配/星垂/星对/日月）、SolveChain、SolveSnapshot、ArbitraryPoseBiasCalibration、PlumbCalibrationSolver、DeviceCalib、SiteBook 等
+│  ├─ core/      Clock/NTP、AstroTime 基础、BoundedLruCache、DemoScenes 等
+│  ├─ android/   CameraProbe/CameraInventory、StarCamera、FieldSessionController、ImuBiasCalibrator、AccelBiasStore、DeviceParams、CalibrationProfiles、StarVerticalTool、KernelInstaller、DiagLog、EphemerisAvailability、SiteStore 等
+│  ├─ ui/        Compose 界面：HomeHub/HomeScreen、StarFixScreen/Dialogs、CalibScreen、BiasCalibrationScreen、ProfilesScreen、PlumbCalibrationScreen、ZenithDiagramScreen/Renderer、SensorsScreen、North/Hold/HarnessScreen、SettingsHub/Screen、Results/Sessions/...、Theme/Kit
+│  └─ harness/   GyroHarnessActivity（主入口/模式路由）、StarFix、SunFix/MoonFix、GyroNorthSession、HoldSession、GyroHarnessSession、HarnessMath、StarZenithFit 等台架/解算编排
+├─ app/src/test/kotlin/com/dsh/starpos/   单元/回归/诊断测试；offline/OfflineEvalMain.kt 纯 JVM 离线评测 CLI
+├─ app/src/main/assets/   de440s.bsp + de440s-NOTICE.md、stars*.bin（HYG 派生）、点阵 PDF/PNG
+├─ app/src/test/resources/device-params/   旧版测试标定样例（不含真实位置；用于历史测试）
+├─ catalog/      HYG v4.1 源数据与 build_catalog.py（34 MB CSV；随仓库，CC BY-SA 4.0）
+├─ calibration-pattern/  点阵源文件（与 assets 一致；程序生成）
+├─ tools/        calibrate_intrinsics.py、offline/ 离线评测脚本、build_function_index.py、privacy_audit.py 等
+├─ reference/    星对复核、历史对时复评的公开脱敏报告（完整本地诊断/截图在 docs/，不入库）
+├─ config/, gradle/, gradlew* , build.gradle.kts, settings.gradle.kts
+├─ GLOSSARY.md   专业术语/缩写/核心函数词汇表
+├─ GLOSSARY_SYMBOLS.md  全量函数/类型符号词汇表（自动生成）
+├─ FUNCTION_INDEX.md  全量函数/类型索引（自动生成）
+├─ PROGRESS.md   开发记录（已脱敏；历史诊断/截图等敏感材料不入库）
+├─ README.md, THIRD-PARTY.md, LICENSE
+└─ .gitignore    field-inbox*/、docs/、构建产物、本地配置、日志、keystore/密码等
+```
+
+`docs/`（本地诊断报告、真机截图、手工审计表）与所有 `field-inbox*`（现场采集 ZIP、原始帧、GNSS/位置数据）**只保留本地、不入 Git**；见 §6。
+
+---
+
+## 4. PC 离线批量评测（`tools/offline/`）
+
+不依赖手机/ADB；纯 JVM CLI（`:app:offlineEval`，JavaExec）读取采集包 ZIP。适合一次跑几十到上千个历史包，**多进程分片**（每个 worker 独立 JVM、只加载一次星表/kernel；默认 CPU/2、最多 8）：
+
+```powershell
+# 内参/相机调用链静态审计（读 manifest；秒级）
+.\tools\offline\inspect-intrinsics.ps1 -Paths 'D:\data\sessions','D:\data\one.zip'
+
+# 星光包批量对时/寻北：逐帧 dt_frame_s / dt_gnss_s / dec_err_deg / north / rms / valid / pair_*
+.\tools\offline\eval-stars.ps1 -Paths 'D:\data\sessions' -Jobs 6
+
+# 旧标定/旧星表/无 DE440s 的 A/B
+.\tools\offline\eval-stars.ps1 -Paths 'D:\data\sessions' -Jobs 6 -Calib old -Catalog j2000 -NoDE440s
+
+# 太阳 / 月亮包
+.\tools\offline\eval-sunmoon.ps1 -Kind sun  -Paths 'D:\data\sun-pkgs' -Jobs 4
+.\tools\offline\eval-sunmoon.ps1 -Kind moon -Paths 'D:\data\moon-pkgs' -Jobs 4
+
+# 星对矢量诊断（额外输出星对支持数、星对姿态 vs Wahba 天顶差）
+.\tools\offline\eval-starpair.ps1 -Paths 'D:\data\sessions' -Jobs 6
+```
+
+输出目录默认 `docs/diagnostics/offline-<mode>-<时间戳>/`（`-OutDir` 可改）：`summary.txt` + `star_frames.csv` / `sun_frames.csv` / `moon_frames.csv` / `intrinsics.csv`，以及 `config.txt`、`parts/` worker 日志。常用选项与列说明见 **[tools/offline/README.md](tools/offline/README.md)**。
+
+- `eval-stars`：`dt_frame_s = 解出 UTC − 帧 utcMs`（新包=曝光中点修正 UTC；旧包=墙钟 + `NtpOffsetMs`）；`dt_gnss_s = 解出 UTC − manifest GNSS 真值 utc_ms`。只有 `reason==null && matched>=MinMatched && |天顶赤纬误差|<=MaxDecErr` 的帧计入 summary（CSV 输出全部帧）。
+- `eval-sunmoon`：`upModelCam` 有值用其值；太阳/月亮帧没有星解时回退 `FieldAnalyzer.gravityAt`（与 `solveBundle` 相同，不叠星垂）。
+- **星对矢量天顶帮助有限（当前仅诊断）**：见 [reference/star-pair-vector-review.md](reference/star-pair-vector-review.md) 或 `PROGRESS.md` §291。其 `upPairCam` 用 GNSS 真值天顶构造，不能作独立盲对时输入；7 份 12/22 星包实测支持 46/46、pair-Wahba 差均值 38.6″，主要用于错配/姿态异常告警。
+- **历史对时复评摘要**：7 份 12/22 星包旧配置（ext 5.669°+sv 5.677°+stars.bin+无 DE440s）→ 新 active（1.169°+0.054°）+hybrid+DE440s：平均 |dT| **134.4 s → 20.4 s（−85%）**，天顶赤纬误差 0.261°→0.081°，rms 98.8″→87.1″；4 份太阳包旧链路平均 **244.8 s → 98.5 s（−60%）**。改善主要来自新 active 标定与参考系修复；hybrid 对时影响 <0.1 s（rms 91.2→87.1″），DE440s 对太阳对时仅 0–3 s。完整表见 [reference/timing-eval-report-20261224.md](reference/timing-eval-report-20261224.md)。
+
+---
+
+## 5. 数据与隐私（重要）
+
+- **采集包含精确位置**：现场 ZIP 内的帧、IMU、GNSS 真值、站点/NTP 快照、原始日志与截图属于敏感数据；只保存在本机 `Android/data/com.dsh.gyroharness/files/sessions` 或本地 `field-inbox*/`、`docs/`，**不随仓库/Release 分发**（`.gitignore` 已排除；提交前仍请用 `git status --ignored` / `git ls-files` 复核）。
+- **App 不收集遥测、不上传采集数据**；网络只用于用户主动的 NTP 对时、地图/站点外链或系统分享/导出。导出/分享由用户显式操作；ZIP 分享前请确认接收者与接收范围。
+- **仓库内占位/模糊处理**：`README.md`、`PROGRESS.md`、测试样例与 `tools/offline` 默认站点不使用真实采集坐标（真实采集站点的经纬度只保留小数点后 1 位（约 0.1°/10 km 量级模糊，或更粗的示例值））；真实站点/地名/设备序列号等不进入公开文档。请在 Issue/PR/Release 说明中也不要粘贴原始采集包、GNSS 轨迹、截图或日志。
+- **签名密钥**：release keystore 与 `keystore.properties` 位于项目外 `../../release-keys/`（不在 Git 仓库/工作区项目内）；`.gitignore` 也排除了 `*.jks`、`*.keystore`、`keystore.properties`、`release-keys/`。不要提交或上传密码、`~/.ssh`、API token。
+- **发布前检查清单**：`git status --short`、`git ls-files`、`git status --ignored` 确认 `field-inbox*`/`docs/` 未入索引；运行 `python tools/privacy_audit.py`（检查精确坐标/站点名/个人路径/设备序列号/token/私钥/keystore 密码等模式）；本地 `docs/`、`field-inbox*/`、Build 目录、`.gradle/`、`local.properties`、`__pycache__` 不推送。
+- `THIRD-PARTY.md` 记录第三方数据/依赖许可（HYG CC BY-SA 4.0、NASA/JPL DE440s public domain、AndroidX/Compose/Kotlin/Apache Commons Math Apache-2.0、JUnit 仅测试等）。
+
+---
+
+## 6. 文档索引
+
+- [PROGRESS.md](PROGRESS.md)：开发进度/决策/踩坑（已地理脱敏；完整原始记录与诊断截图只保留本地 `docs/`，不入库）。
+- [GLOSSARY.md](GLOSSARY.md)：专业术语、缩写、核心函数词汇表；全量逐符号词汇表见 [GLOSSARY_SYMBOLS.md](GLOSSARY_SYMBOLS.md)（自动生成）。
+- [FUNCTION_INDEX.md](FUNCTION_INDEX.md)：全部 Kotlin `fun/class/object/interface` 声明（按模块/文件/行号/类型/名称/声明自动生成；含主工程与测试/离线工具附录）。
+- [reference/release-notes-1.64.0.md](reference/release-notes-1.64.0.md)：1.64.0 发布说明草稿（APK SHA-256/版本/变更摘要，供 GitHub Releases 使用）。
+- [tools/offline/README.md](tools/offline/README.md)：PC 离线批量评测脚本用法、输出字段、限制。
+- [reference/star-pair-vector-review.md](reference/star-pair-vector-review.md)：星对矢量天顶复核（公开脱敏副本；完整本地诊断仍在 `docs/diagnostics/`，不入 Git）。
+- [reference/timing-eval-report-20261224.md](reference/timing-eval-report-20261224.md)：历史数据对时复评报告（公开脱敏副本）。
+- [THIRD-PARTY.md](THIRD-PARTY.md)、[LICENSE](LICENSE)：许可与第三方声明。
+
+---
+
+## 7. 已知限制 / 诚实边界
+
+1. **单帧/单历元精度受几何、标定残余与重力误差限制**；太阳/月亮竖持拍摄时天顶对重力极敏感（残余对时误差可能仍有数分钟），界面会给出竖持警告，北向指示请水平持机。
+2. 误差椭圆/σ 只含部分随机项与模型给出的重力/姿态散布；标定残余、星表/历表系统误差未必完全反映，结果是**估计**而非保证精度。
+3. 当前 cam0 硬件 `calibration` 内参可用且畸变很小；其它 cam 未验证，勿套用 cam0 参数。
+4. **星对矢量天顶是诊断量**，不参与生产 `solveBundle`，且依赖 GNSS 真值天顶，不能替代盲对时链路；详见星对复核报告。
+5. 室内磁干扰下电子罗盘红针仅作磁北参考（优先 raw accel+mag，系统融合兜底），请远离磁铁/磁吸支架/音箱/金属桌面；磁场强度异常时 App 会提示。
+6. 旧格式历史包没有 `utcExposureMidMs` 时回退墙钟（可能加本地 NTP 偏移）；其误差通常大于新包；新包曝光中点/UTC 修正依赖采集时 NTP 同步质量。
+7. `DE440s` 为约 32.7 MB 未压缩 kernel，APK 体积因此约 60–70 MB；首次启动需复制校验（约 1 秒级）。行星/日月高精度以 kernel 可用为前提；缺失自动回退旧模型并在状态中说明。
+8. 本项目不是消费级导航，不用于安全关键、法律或商业测量用途；野外使用请遵守当地法律法规与 GNSS/相机使用要求。
+
+---
+
+## 8. 许可证与归属
+
+本项目代码以 **GNU General Public License v3.0 or later（GPL-3.0-or-later）** 发布；完整条款见 [LICENSE](LICENSE)。源码文件头部 SPDX 标识为 `GPL-3.0-or-later`。
+
+```text
+北辰星图（Gyro Harness）
+Copyright (C) 2026 GoldenPants2011
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+```
+
+- 本项目从 `star-positioning`（同一作者，GPL-3.0-or-later）演化并独立维护；部分算法/界面源自该上游。
+- **HYG Database v4.1** 星表及派生 `stars.bin` / `stars-hybrid.bin` / `stars-j2016.bin`：CC BY-SA 4.0（David Nash / astronexus），修改说明见 [THIRD-PARTY.md](THIRD-PARTY.md)。
+- **NASA/JPL DE440s** 历表数据：美国联邦政府公共领域（public domain），来源、SHA-256、引用与 npm 包装许可证边界见 [THIRD-PARTY.md](THIRD-PARTY.md) 与 `app/src/main/assets/de440s-NOTICE.md`。
+- AndroidX / Compose / Material3 / Kotlin / Apache Commons Math3 / Gradle Wrapper：Apache-2.0；JUnit 仅测试（EPL-1.0）。
+- 自制点阵图（`calibration-pattern/`、assets 内 PDF/PNG）与应用图标随项目 GPL-3.0-or-later；DeepSeek Harness 徽标按其来源条款使用，不在本 GPL 授权范围内。
+
+完整第三方声明、署名示例与再分发要求见 **[THIRD-PARTY.md](THIRD-PARTY.md)**。
+
+---
+
+## 9. 反馈与安全披露
+
+- 一般 Issue/PR 请勿附带原始采集包、精确 GPS 轨迹、个人站点名、设备序列号、日志中的坐标或签名密钥/密码；如需复现请提供脱敏后的合成数据或统计摘要。
+- 安全/隐私问题（如意外泄露位置、密钥、凭据）请通过仓库维护者的私密安全渠道报告，不要公开附件。

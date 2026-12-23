@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  陀螺台架（独立副本）
+
+  与 star-positioning 隔离的三件事：
+  1) applicationId = com.dsh.gyroharness（原 App 是 com.dsh.starpos）→ 可共存、卸载互不影响；
+  2) 只有一个入口：GyroHarnessActivity；
+  3) 不申请相机/定位权限（台架只用传感器）。
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- NTP 对时需要网络（UDP 123 / 53，或 HTTPS 授时兜底） -->
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+  <!-- Android 12+：向 FASTEST(0 µs，>200 Hz) 注册传感器需要该 normal 权限 -->
+  <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
+  <application
+      android:allowBackup="false"
+      android:icon="@mipmap/ic_launcher"
+      android:label="@string/app_name"
+      android:supportsRtl="true"
+      android:theme="@style/Theme.StarPos">
+    <activity
+        android:name=".harness.StarCaptureActivity"
+        android:exported="false"
+        android:label="星光采集"
+        android:screenOrientation="portrait"
+        android:configChanges="orientation|screenSize|keyboardHidden"
+        android:theme="@style/Theme.StarPos" />
+
+    <activity
+        android:name=".harness.GyroHarnessActivity"
+        android:exported="true"
+        android:label="@string/harness_name"
+        android:screenOrientation="portrait"
+        android:theme="@style/Theme.StarPos">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+
+    <provider
+        android:name="androidx.core.content.FileProvider"
+        android:authorities="${applicationId}.fileprovider"
+        android:exported="false"
+        android:grantUriPermissions="true">
+      <meta-data
+          android:name="android.support.FILE_PROVIDER_PATHS"
+          android:resource="@xml/file_paths" />
+    </provider>
+  </application>
+</manifest>
+
+
+
+
+
