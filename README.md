@@ -1,6 +1,6 @@
 # 北辰星图（Gyro Harness）· 星图定北 / 盲对时 / 天文与 IMU 标定
 
-> 包名：**`com.dsh.gyroharness`** · 版本：**1.64.2（versionCode 150，本地修改版；GitHub 已发布 1.64.0/148）** · minSdk 30 / targetSdk 37
+> 包名：**`com.dsh.gyroharness`** · 版本：**1.64.3（versionCode 151，本地修改版；GitHub 已发布 1.64.0/148）** · minSdk 30 / targetSdk 37
 > 入口：`com.dsh.starpos.harness.GyroHarnessActivity` · 开源许可：**GPL-3.0-or-later**（见 [LICENSE](LICENSE)）
 > 关键词：星图定北、盲对时、经纬度解算、电子罗盘、IMU 标定、DE440s、HYG 星表、离线评测
 
@@ -14,7 +14,8 @@
 
 ### 1.1 首页与「状态聚合」
 - 启动页：北辰星图 Logo、版本、原理说明、使用说明、状态聚合、关于。
-- **状态聚合**显示相机/定位权限、**星历（DE440s 自动启用/校验结果）**、站点、标定摘要、陀螺采样率、NTP 钟差、上次解算结果等。
+- **状态聚合**按上游 0.9.139 模板：标题「系统状态」+ NTP校时/刷新；圆点状态行依次为相机、内参、IMU（面板打开时 1 Hz 实时采样）、外参、星历（DE440s 自动启用/校验）、加速度零偏（mg+等效倾斜）、GNSS、时钟（脱网小时+不确定度）、GNSS 对时可信度（安全闸原因/可信样本）、对时结果消息；下方提供 GNSS对时/手动对时（UTC 输入，±750 ms）、安全闸规则说明、电量、可用存储、版本及「去采集 / 看会话」按钮。
+- **GNSS 可信自动对时（移植上游 0.9.139）**：打开状态聚合时实时检测 GNSS 时间可信度；若时钟陈旧、设置开启「GNSS 可信自动对时」且 GPS 通过安全闸，则用 GNSS UTC 经单调时钟外推自动对时一次（基础不确定度 ±(100+龄期×20) ms，约 100–400 ms）。安全闸要求：已授定位权限、系统 GPS 开启、来源为实时 gps 定位（网络/最后已知不算）、龄期 ≤15 s、精度 ≤50 m、参与定位卫星 ≥4、GNSS 完整性 level=OK（含 C/N0/跳变检测）、UTC ≥2020-01-01；任一不满足只显示原因并拒绝。时钟记录最新来源 ntp/gnss/manual 与基础不确定度；设置 → NTP 对时可开关自动 GNSS 对时并手动触发可信 GNSS 检测一次。
 - 底部主标签：**首页 / 陀螺罗盘 / 星图 / 设置**。
 
 ### 1.2 陀螺罗盘（电子罗盘）
@@ -56,11 +57,11 @@
 ```powershell
 . <你的工具链>/env.ps1               # 激活 JDK21 / Android SDK / Gradle（按本机安装位置调整）
 cd gyro-harness
-.\gradlew.bat :app:assembleDebug    # -> app/build/outputs/apk/debug/gyroharness-1.64.2-debug.apk
+.\gradlew.bat :app:assembleDebug    # -> app/build/outputs/apk/debug/gyroharness-1.64.3-debug.apk
 .\gradlew.bat :app:testDebugUnitTest
 ```
 
-- 默认快测试约 **90 suites / 236 tests**（约 1 分钟；包含算法/回归/核心真机样例与内参合成自检；full analysis 诊断类默认排除，用 `-PfullAnalysis=true --tests "com.dsh.starpos.XxxTest"` 单独跑）。
+- 默认快测试约 **92 suites / 245 tests**（约 1 分钟；包含算法/回归/核心真机样例、内参合成自检、GNSS 时间安全闸与时钟来源测试；full analysis 诊断类默认排除，用 `-PfullAnalysis=true --tests "com.dsh.starpos.XxxTest"` 单独跑）。
 - 其它 Gradle 任务：`:app:offlineEval -PofflineConfig=<config.txt>`（PC 离线批量评测 CLI，见 §4）；`:app:assembleRelease`（release 签名，见 §5）；`lint` 可按需运行。
 
 ### 发布签名（release）
@@ -78,7 +79,7 @@ storeType=PKCS12
 
 ```powershell
 .\gradlew.bat :app:assembleRelease
-# -> app/build/outputs/apk/release/gyroharness-1.64.2-release.apk
+# -> app/build/outputs/apk/release/gyroharness-1.64.3-release.apk
 ```
 
 - 当前开发密钥：**RSA 4096**，`SHA384withRSA`，别名 `gyroharness-release`，有效期 **10000 天**（2026-12-24 → 2054-05-11），证书 SHA-256：`D2:F7:52:90:41:68:38:D4:F0:2F:CF:AF:5B:95:FF:1F:E8:D4:24:F2:F5:DB:EF:4E:96:41:62:F7:FE:29:AA:E7`。**keystore 与密码同样要在项目外备份；丢失将无法更新已发布应用。**

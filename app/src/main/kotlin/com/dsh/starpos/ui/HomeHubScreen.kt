@@ -22,6 +22,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,9 +36,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dsh.starpos.R
 
-/** 状态聚合里的一行。 */
-data class HubStatus(val label: String, val value: String, val ok: Boolean?)
-
 /**
  * 首页：标志 + 名称 + 版本 + dsh 徽章，大面积留白，
  * 底部横排四个入口（原理 / 使用 / 状态 / 关于）。
@@ -46,12 +45,22 @@ fun HomeHubScreen(
     appName: String,
     subtitle: String,
     version: String,
-    statuses: List<HubStatus>,
+    status: HubStatusSnapshot,
     onOpenStar: () -> Unit,
     onOpenSensors: () -> Unit,
     onOpenSettings: () -> Unit,
+    onStatusActive: (Boolean) -> Unit = {},
+    onRefreshStatus: () -> Unit = {},
+    onSyncNtpStatus: () -> Unit = {},
+    onGnssSync: () -> Unit = {},
+    onManualSync: (Long) -> Unit = {},
+    onOpenCapture: () -> Unit = {},
+    onOpenSessions: () -> Unit = {},
 ) {
     var sheet by remember { mutableStateOf<String?>(null) }
+    val statusActive = sheet == "状态"
+    LaunchedEffect(statusActive) { onStatusActive(statusActive) }
+    DisposableEffect(Unit) { onDispose { onStatusActive(false) } }
     Column(
         Modifier
             .fillMaxSize()
@@ -131,7 +140,7 @@ fun HomeHubScreen(
 
         "使用" -> HubDialog("使用说明", onClose = { sheet = null }) {
             HubLine("① 站点", "「星图」页填经纬度（六位小数，或用当前位置）。纬度决定姿态，经度决定时间。")
-            HubLine("①·对时（可选）", "启动会自动 NTP 对时；脱网或 NTP 被封时到「设置 → NTP 对时」用 GNSS 对时（读卫星时刻，不需要网络，需天空视野）。干扰防护会拒绝龄期过旧/精度差/与 NTP 冲突的结果。")
+            HubLine("①·对时（可选）", "启动会自动 NTP 对时。打开状态聚合时实时检测 GNSS 时间可信度：若时钟陈旧且 GPS 通过安全闸（已授权、系统 GPS 开启、来源为实时 gps 定位且龄期 ≤15 s、精度 ≤50 m、参与定位卫星 ≥4、GNSS 完整性 OK、UTC 合理），并且设置里「GNSS 可信自动对时」开启，则自动用 GNSS UTC 对时一次（单调时钟外推，基础不确定度 ±100–400 ms）。也可在状态聚合点「GNSS对时」（仅可信时可用）或「手动对时」输入准确 UTC；设置 → NTP 对时 可开关自动 GNSS 对时并查看/触发可信对时。网络定位/旧位置/过期/弱信号/跳变一律拒绝。")
             HubLine("② 标定顺序", "设置 → 标定：IMU 陀螺零偏（任意姿态拟合，点开全屏页，至少 6 个/建议 8–12 个稳定姿态，保存后才覆盖旧零偏）→ 相机↔IMU 外参（星图手眼）→ 两体天顶拟合/星垂评估 →「非星空外参」内：垂线外参采集（拍 8 帧）/垂线外参评估（选线）→「成对 Profile 管理/切换」独立卡（切换/冻结/新星垂拟合）→「内参标定（点阵）」。旧 60 s 平放与六面法入口已隐藏，仅保留旧数据兼容；当前值显示在 IMU 陀螺零偏（任意姿态拟合）卡片下。")
             HubLine("②b 内参标定（点阵）怎么拍/导出/打印", "先看「设置 → 标定 → 内参标定（点阵）」顶部当前内参：本机 cam0 来源已是 calibration（相机硬件）且已验证畸变对星光匹配影响很小，一般无需操作；其它 cam 未验证。只有确实需要重标时才用下方流程：点「导出点阵 PDF（打印）」或「导出点阵 PNG」（写入 下载/StarPosition），或点「打开/打印点阵 PDF」交给系统 PDF/分享面板；打印选 A4、100% 比例、不要缩放。点「开始内参标定（采集 12 帧）」会自动进入完整采集页开始手动逐帧内参采集（AE/AF 自动，1 s/ISO 3200），每帧换俯仰/左右/距离、点阵占画面 1/2 以上，停稳后按「拍一帧」，共 12 帧打包成 cal-*.zip。把 zip 交给桌面：`python gyro-harness/tools/calibrate_intrinsics.py <zip> --cols 9 --rows 13 --spacing-mm 20` 生成 calibration.json；放手机 `/sdcard/Android/data/com.dsh.gyroharness/files/calibration.json`（外部优先，也支持内部 files/ 或 calibration-cam0.json），重开采集/标定页后当前内参应显示 calibration（文件优先于硬件内参）。")
             HubLine("③ 对准与模式", "先看「陀螺罗盘」页找方向，再到「星图」页选模式：自动 / 找星 / 月亮 / 太阳（须装 ND 滤镜）。状态提示稳定后按「拍一帧并解算」。")
@@ -149,22 +158,15 @@ fun HomeHubScreen(
         }
 
         "状态" -> HubDialog("状态聚合", onClose = { sheet = null }) {
-            statuses.forEach { s ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                    Text(s.label, color = AppDim, fontSize = 11.sp, modifier = Modifier.weight(0.32f))
-                    Text(
-                        s.value,
-                        color = when (s.ok) {
-                            true -> AppOk
-                            false -> AppWarn
-                            null -> AppText
-                        },
-                        fontSize = 11.sp,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                        modifier = Modifier.weight(0.68f),
-                    )
-                }
-            }
+            StatusPanelContent(
+                snap = status,
+                onRefresh = onRefreshStatus,
+                onSyncNtp = onSyncNtpStatus,
+                onGnssSync = onGnssSync,
+                onManualSync = onManualSync,
+                onOpenCapture = onOpenCapture,
+                onOpenSessions = onOpenSessions,
+            )
         }
 
         "关于" -> HubDialog("关于", onClose = { sheet = null }) {

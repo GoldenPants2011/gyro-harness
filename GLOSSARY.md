@@ -7,7 +7,7 @@
 3. **IMU / 相机 / 标定 / 解算术语**（§3）
 4. **业务、界面、数据与发布术语**（§4）
 5. **核心函数/类词汇表（人工整理）**（§5）
-6. **全量函数/类型符号词汇表**：[GLOSSARY_SYMBOLS.md](GLOSSARY_SYMBOLS.md) 由 `tools/build_function_index.py` 对**所有** `fun/class/object/interface` 声明提取 KDoc 摘要生成（主工程 1387 个 + 测试/离线工具 463 个）；逐条按文件/行号/签名/声明查看 [FUNCTION_INDEX.md](FUNCTION_INDEX.md)。
+6. **全量函数/类型符号词汇表**：[GLOSSARY_SYMBOLS.md](GLOSSARY_SYMBOLS.md) 由 `tools/build_function_index.py` 对**所有** `fun/class/object/interface` 声明提取 KDoc 摘要生成（主工程 1413 个 + 测试/离线工具 466 个）；逐条按文件/行号/签名/声明查看 [FUNCTION_INDEX.md](FUNCTION_INDEX.md)。
 
 > 说明：`GLOSSARY_SYMBOLS.md` 中未写 KDoc 的条目摘要为「—」，以 [FUNCTION_INDEX.md](FUNCTION_INDEX.md) 的声明与源码行号为准；本文件 §5 是人工维护的核心 API 速查。
 
@@ -170,6 +170,12 @@
 | 标定页外参/内参列表 | 外参卡自动筛选 `ext-` 星光手眼外参包；内参卡自动筛选 `cal-` 点阵内参包（按 session.json note 排除 `PLUMB_CALIBRATION`/`DOTGRID_CALIBRATION` 非星空外参包）；单选后各自独立「解算所选外参包 / 解算所选内参包」。 |
 | 机内内参解算（IntrinsicCalibrator） | 纯 Kotlin 点阵内参：41×41 自适应阈值暗点连通域 → 最近邻方向直方图行聚类成 9×13 点阵 → Hartley 归一化 DLT 单应 → Zhang 闭式（零倾斜/零畸变针孔 fx/fy/cx/cy）→ 单应姿态分解重投影 RMS；RAW16 自动 ×2 写入 `calibration-cam<镜头>.json`。与桌面 OpenCV 完整畸变标定的差别。 |
 | 星垂/两体列表固定按钮 | 包列表限制最大高度（星垂 170dp、两体 150dp、外参 150dp、内参 140dp）并在卡片内独立 verticalScroll；「评估星垂/写入评估值」等按钮在列表滚动区之外，不随列表滑动。 |
+| GNSS 可信自动对时 | 上游 0.9.139：打开状态聚合时实时检测 GPS 时间可信度；时钟陈旧 && 设置 `auto_gnss_time` 开 && 安全闸通过时，自动用可信 GNSS UTC 经单调时钟外推到当前真实 UTC 对时一次；基础不确定度 `100 + min(ageSec,30)×20 ms`（约 100–400 ms）；记录 `lastSyncSource=gnss`。 |
+| GNSS 时间安全闸（GnssTimeTrustGate） | 纯函数：权限已授、系统 GPS 开关开、provider 为实时 gps（非 network / gps:last-known）、龄期 0..15 s、精度 0..50 m、卫星 ≥4、完整性 level=OK、UTC≥2020-01-01；任一不满足 trusted=false + 原因。拒绝网络/旧位置/过期/弱信号/跳变/拒止。 |
+| GNSS 完整性 Integrity | GnssRecorder 基于卫星数/C-N0 均值与下跌/定位龄期/位置跳变的级别：OK / DENIED / NO_FIX / NETWORK_ONLY / WEAK / JAMMING_SUSPECT / SPOOFING_SUSPECT；OK 才允许 GNSS 自动或一键对时。 |
+| 手动对时（UTC） | 用户在状态聚合输入准确 UTC（YYYY-MM-DD HH:mm:ss，2020–2100，UTC 非本地）；只保存本 App UTC 偏移（不改系统时间），基础不确定度 ±750 ms，来源 manual；不依赖 GNSS/网络。 |
+| 对时来源 / 基础不确定度 | `ClockStatus.lastSyncSource`：ntp / gnss / manual；`ClockMonitor.recordSync(offset, source, baseUncertaintyMs)` 持久化来源码与基础不确定度；总不确定度 = 基础 + 墙钟跳变 + 30 ppm 漂移 + 无网附加。 |
+| 状态聚合模板（上游 0.9.139 StatusContent） | 标题「系统状态」+ NTP校时/刷新；圆点 StatusRow（绿/橙/灰三态）标签固定 74dp；行含相机、内参、实时 IMU、外参、星历+DE440s 说明、加速度零偏、GNSS、时钟、syncMsg、GNSS对时可信度、自动开关状态、安全闸规则、电量、可用存储、版本；按钮 GNSS对时（仅可信可用）/手动对时、去采集/看会话。 |
 | 会话 / 采集包与解算 | 本地 sessions zip 管理、重命名/导出/分享/清理；多选联解/报告导出（Results/Sessions 组件）。 |
 | 参考 GNSS 对照 | 同一帧同一标定只换站点（当前站点 vs 包内可信 GNSS 站点），显示 Δ真北/ΔUTC；只认 trusted GPS/synthetic。 |
 | 竖持警告 / 退化 | 拍摄仰角大（机头 +Y 靠近天顶），机头方位敏感；自动禁用北向指示并提示。结果过期（>5min/旧包）标“方位已退化，不可锁定”。 |
@@ -244,6 +250,12 @@
 | `CalibScreen` 的 `extBundles/extSelected/onSolveExtrinsic/extrinsicSolveText`、`intrinsicBundles/intrinsicSelected/onSolveIntrinsic/intrinsicSolveText`；`SingleBundleList` / `MultiBundleList` | 标定页外参/内参自动筛选列表与独立解算按钮；`MultiBundleList` 用于两体/星垂的固定高度独立滚动列表（按钮在外面）。 |
 | `GyroHarnessActivity.isIntrinsicCalibZip` / `manifestNote` / `runExtrinsicOn` / `runIntrinsicOn` | 读 zip 中 session.json note 分类点阵内参包（带缓存）；按所选包解算外参（沿用 3° 门闸/二次确认/冻结保护）或内参（写 calibration-camX.json 并 refreshPreflight）。 |
 | `IntrinsicCalibratorTest` | 合成 9×13 点阵 12 视角自检：fx/fy/cx/cy、重投影 RMS（默认测试集新增 1 个测试）。 |
+| `core/GnssTimeTrustGate`（`evaluate` / `Result` / DEFAULT_MAX_AGE_MS=15000 / DEFAULT_MIN_SATELLITES=4 / DEFAULT_MAX_ACCURACY_M=50 / MIN_VALID_UTC_MS`） | 移植上游 GNSS 时间可信安全闸纯函数；`GnssTimeTrustTest` 覆盖健康实时 GPS、网络/last-known 拒绝、GPS 开关/权限、过期/低精度/少卫星、完整性级别/UTC 合理性与安全闸原因。 |
+| `GnssRecorder.TimeSample` / `TimeTrust` / `Integrity` / `integrity()` / `trustedTimeSample()` / `trustedLiveCount` / `bestTrustedLive` / C/N0 历史与位置跳变 | 实时 GPS 采样、完整性评估与可信时间样本（含 utcMs/elapsedRealtimeMs/ageSec/satellitesUsed/accuracyM）；`trustedTimeSample` 仅当安全闸通过才返回 sample；保留既有真值/对准快照接口。 |
+| `ClockMonitor.recordSync(offsetMs, source, baseUncertaintyMs)` / `ClockStatus.lastSyncSource` / `ClockStatus.utcOffsetUncertaintyMs` | 记录对时来源与基础不确定度（ntp=5ms / gnss 按龄期 / manual=750ms），旧记录回退 5ms 且 source=null；`ClockSyncSourceTest` 覆盖三种来源与从未对时。 |
+| `GyroHarnessActivity.applyGnssTimeTrust(automatic)` / `applyManualClockSync(targetMs)` / `syncGnssTime()` / `syncNtp()` / `recordClockSync(...)`；`prefs: auto_gnss_time` / `auto_ntp` | 状态聚合安全闸通过后写时钟并经单调时钟外推当前 UTC，同时同步 Activity 的 ntpOffsetMs/ntpOk/ntpStatus/gnssStatus/syncMsg 供解算与采集使用；手动 GNSS 检测最多等约 5 s 实时 GPS；手动 UTC 写 manual ±750 ms。 |
+| `ui/StatusPanel.kt`（`HubStatusSnapshot` / `StatusPanelContent` / `HubStatusRow` / `HubSmallAction` / `rememberStatusImuLive` / `hubParseUtcMillis` / `hubBatteryPercent` / `hubFormatBytes`） | 状态聚合模板 UI：圆点行、实时 IMU 1 Hz 采样、GNSS/手动对时、手动 UTC 弹窗、电量/存储/版本、底部动作；`HomeHubScreen` 打开「状态」时回调 `onStatusActive(true)` 启动 GNSS 时间监听并在关闭/离开时停止。 |
+| `SettingsHubScreen` 的 `autoGnssEnabled/onAutoGnssChange`、`HomeHubScreen`「去采集/看会话」→ `openBundleSheetOnEnter` | 设置→NTP 对时的「GNSS 可信自动对时」开关（`starpos` prefs `auto_gnss_time`，默认开）与可信 GNSS 手动按钮；状态聚合「看会话」跳转星图页并自动打开全屏「采集包与解算」。 |
 
 ---
 

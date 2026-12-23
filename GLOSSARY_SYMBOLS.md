@@ -202,24 +202,31 @@
 
 | 行 | 类型 | 符号 | 摘要 |
 |---:|---|---|---|
-| 29 | class | `GnssRecorder` | GNSS 记录（需求：GNSS 仅作真值校验，不参与融合）。 2026-11-15 重写要点： - 权限同时接受 FINE / COARSE（Android 12+ 只申请 FINE 会被系统忽略）； - **实时定位与"最后已知位置"严格分开**：只有本次会话的实时定位才能当真值， 最后已知位置单独保存、只作参考，绝不写进 gnss.csv / gnss_truth； - 用 `elapsedRealtime` 计算定位新鲜度（墙钟可 |
-| 31 | class | `Permission` | — |
-| 33 | class | `Fix` | — |
-| 52 | fun | `onLocationChanged` | — |
-| 63 | fun | `onStatusChanged` | — |
-| 64 | fun | `onProviderEnabled` | — |
-| 65 | fun | `onProviderDisabled` | — |
-| 69 | fun | `onSatelliteStatusChanged` | — |
-| 107 | fun | `secondsSinceLastFix` | 距离最近一次实时定位的秒数；没有定位返回 -1。 |
-| 112 | fun | `start` | — |
-| 132 | fun | `stop` | — |
-| 142 | fun | `clearLive` | 清空本次会话的实时定位（每次采集开始时调用，保证真值只来自本次）。 |
-| 149 | fun | `probeLastKnown` | 只读最后已知位置（不写入实时列表）。 |
-| 163 | fun | `bestLive` | 本次会话的实时定位（按新鲜度/来源/精度挑最好的一条），没有则 null。 |
-| 174 | fun | `rows` | 实时定位（只含本次会话），用于写 gnss.csv。 |
-| 180 | fun | `bestTrustedLive` | 本次会话的实时 **GNSS 真值** 候选：只认 GPS/GNSS 卫星定位（`GnssRow.trusted`）。 纯网络定位时返回 null —— 绝不拿 network / last-known 冒充真值。 |
-| 182 | fun | `toRow` | — |
-| 191 | fun | `granted` | — |
+| 31 | class | `GnssRecorder` | GNSS 记录（需求：GNSS 仅作真值校验，不参与融合）。 2026-11-15 重写要点： - 权限同时接受 FINE / COARSE（Android 12+ 只申请 FINE 会被系统忽略）； - **实时定位与"最后已知位置"严格分开**：只有本次会话的实时定位才能当真值， 最后已知位置单独保存、只作参考，绝不写进 gnss.csv / gnss_truth； - 用 `elapsedRealtime` 计算定位新鲜度（墙钟可 |
+| 34 | class | `TimeSample` | GNSS 时间样本：UTC 与对应单调时钟，用于跨时延外推当前真实 UTC。 |
+| 42 | class | `TimeTrust` | — |
+| 48 | class | `Permission` | — |
+| 51 | class | `Integrity` | GNSS 完整性判断；只做提示与可信安全闸，不直接改变定位解算算法。 |
+| 66 | class | `Fix` | — |
+| 90 | fun | `onLocationChanged` | — |
+| 115 | fun | `onStatusChanged` | — |
+| 116 | fun | `onProviderEnabled` | — |
+| 117 | fun | `onProviderDisabled` | — |
+| 121 | fun | `onSatelliteStatusChanged` | — |
+| 177 | fun | `secondsSinceLastFix` | 距离最近一次实时定位的秒数；没有定位返回 -1。 |
+| 182 | fun | `start` | — |
+| 202 | fun | `stop` | — |
+| 212 | fun | `clearLive` | 清空本次会话的实时定位（每次采集开始时调用，保证真值只来自本次）。 |
+| 221 | fun | `probeLastKnown` | 只读最后已知位置（不写入实时列表）。 |
+| 235 | fun | `integrity` | 基于卫星数、C/N0、定位新鲜度、位置跳变的 GNSS 完整性判断（上游 0.9.139 口径）。 |
+| 253 | fun | `result` | — |
+| 295 | fun | `bestLive` | 本次会话的实时定位（按新鲜度/来源/精度挑最好的一条），没有则 null。 |
+| 306 | fun | `rows` | 实时定位（只含本次会话），用于写 gnss.csv。 |
+| 312 | fun | `bestTrustedLive` | 本次会话的实时 **GNSS 真值** 候选：只认 GPS/GNSS 卫星定位（`GnssRow.trusted`）。 纯网络定位时返回 null —— 绝不拿 network / last-known 冒充真值。 |
+| 319 | fun | `trustedTimeSample` | GNSS 时间可信安全闸 + 采样（移植上游 0.9.139）： 只使用实时 GPS provider 的定位（网络/最后已知/过期定位一律拒绝）； 同时检查系统 GPS 开关、权限、新鲜度 ≤15s、精度 ≤50m、卫星数 ≥4、完整性 level=="OK"、UTC 合理。 |
+| 349 | fun | `haversineM` | — |
+| 359 | fun | `toRow` | — |
+| 368 | fun | `granted` | — |
 
 ### `android/ImuBiasCalibrator.kt`
 
@@ -797,10 +804,10 @@
 | 36 | fun | `autoTimeEnabled` | Settings.Global.AUTO_TIME == 1。 |
 | 38 | fun | `networkAvailable` | 当前是否有网络。 |
 | 41 | class | `ClockStatus` | — |
-| 55 | class | `ClockMonitor` | — |
-| 71 | fun | `recordSync` | 记录一次成功的对时：offsetMs = 真实 UTC − 系统墙钟。 |
-| 80 | fun | `status` | — |
-| 145 | fun | `abs` | — |
+| 57 | class | `ClockMonitor` | — |
+| 79 | fun | `recordSync` | 记录一次成功的对时：offsetMs = 真实 UTC − 系统墙钟。 source: ntp（默认，基础不确定度 5 ms）/ gnss（可信 GPS UTC，基础不确定度按龄期估算） manual（用户明确确认 UTC，基础不确定度较大）。 |
+| 95 | fun | `status` | — |
+| 168 | fun | `abs` | — |
 
 ### `core/DemoScenes.kt`
 
@@ -821,6 +828,14 @@
 | 15 | object | `ErrorBudget` | — |
 | 21 | fun | `compute` | 把各误差源折算到地面（米）。这一实现只覆盖本期真正会进入解算的项； 未实现项（畸变残差、地平线）标注为"未进入本期解算"。 |
 | 64 | fun | `totalSigmaMeters` | 合成总误差（1σ，米，东西/南北分别给出）。 |
+
+### `core/GnssTimeTrustGate.kt`
+
+| 行 | 类型 | 符号 | 摘要 |
+|---:|---|---|---|
+| 19 | object | `GnssTimeTrustGate` | GNSS 时间可信安全闸（0.9.139）。纯逻辑，便于单测。 只有同时满足以下条件才允许用 GNSS UTC 自动/键控对时： - 已授予定位权限； - 系统 GPS 开关开启； - 有实时 GPS 定位（provider 以 gps 开头，网络定位/最后已知位置不算）； - 定位新鲜（0 ≤ ageMs ≤ maxAgeMs）； - 精度可接受（0 ≤ accuracyM ≤ maxAccuracyM）； - 参与定位卫星数 ≥ m |
+| 25 | class | `Result` | — |
+| 27 | fun | `evaluate` | — |
 
 ### `core/NtpClient.kt`
 
@@ -1253,67 +1268,69 @@
 
 | 行 | 类型 | 符号 | 摘要 |
 |---:|---|---|---|
-| 79 | class | `GyroHarnessActivity` | 北辰星图主界面。 页面：-1 首页 / 0 台架 / 1 寻北 / 2 守北 / 3 星图 / 4 陀螺罗盘 / 5 设置 / 6 标定 传感器全部在独立 HandlerThread 上接收，积分直接用 SensorEvent.timestamp。 |
-| 94 | fun | `resultAgeMin` | 解算结果的采集时刻距今多少分钟（<0 表示无结果）。 |
-| 100 | fun | `resultStale` | 方位是否已退化（采集超过 5 分钟；历史包解算只应参考时间）。 |
-| 106 | fun | `resultAgeText` | 人类可读的采集时距：「12 分钟前 / 3.2 小时前 / 4.1 天前」。 |
-| 117 | fun | `lockNeedleToResult` | — |
-| 135 | fun | `unlockNeedle` | — |
-| 189 | class | `SolveOutcome` | 一次 solveBundle 的产出（当前站点结果 / 错误 / 参考 GNSS 结果）。 |
-| 226 | fun | `evalStarVertical` | — |
-| 295 | fun | `writeStarVertical` | — |
-| 366 | fun | `onCreate` | — |
-| 848 | fun | `onSurfaceTextureAvailable` | — |
-| 855 | fun | `onSurfaceTextureSizeChanged` | — |
-| 856 | fun | `onSurfaceTextureDestroyed` | — |
-| 857 | fun | `onSurfaceTextureUpdated` | — |
-| 861 | fun | `onResume` | ------------------------------------------------------------------ 生命周期 |
-| 868 | fun | `onPause` | — |
-| 876 | fun | `onStop` | — |
-| 881 | fun | `onDestroy` | — |
-| 891 | fun | `registerSensors` | ------------------------------------------------------------------ 传感器 |
-| 905 | fun | `onSensorChanged` | — |
-| 975 | fun | `onAccuracyChanged` | — |
-| 979 | fun | `onPress` | ------------------------------------------------------------------ 交互 |
-| 983 | fun | `openCapturePage` | — |
-| 994 | fun | `bundleDir` | — |
-| 996 | fun | `refreshBundles` | — |
-| 1003 | fun | `solveLatestBundle` | — |
-| 1014 | fun | `solveBundle` | 解算一个采集包；onDone 在成功/失败时都会回调。 |
-| 1040 | fun | `frameUtc` | 新包的 utcMs 已含曝光中点与 NTP 修正（utcCorrected）；旧包回退到墙钟+钟差。 |
-| 1057 | fun | `upFor` | — |
-| 1299 | fun | `solveSelectedBundles` | — |
-| 1359 | fun | `exportJointReport` | — |
-| 1382 | fun | `calibSummaryText` | ------------------------------------------------------------------ 标定 |
-| 1389 | fun | `gyroBiasText` | 陀螺零偏（rad/s 存储，显示成 °/s）。 |
-| 1398 | fun | `accelBiasText` | — |
-| 1407 | fun | `startSixFace` | 六面法加速度零偏：每面 **6 s 倒数**（留出翻手机的时间）+ **15 s 采集**，共 6 面。 单面平放无法分离零偏与重力，必须多面。 |
-| 1484 | fun | `continueSixFace` | 用户确认后进入下一面。 |
-| 1512 | fun | `syncGnssTime` | GNSS 对时：直接读卫星时刻（location.time 为 UTC 毫秒），**不需要网络**。 干扰/欺骗防护： - 龄期 >5 s → 视为无星或过旧，不采用； - 精度 >100 m → 视为信号差/受干扰，不采用； - 与系统钟差 >1 天 → 时刻异常，不采用； - 若已有 NTP 结果且两者相差 >5 s → 疑似干扰，不采用。 |
-| 1559 | fun | `recordClockSync` | 把本次钟差写入 ClockMonitor 持久化，供完整采集页 (FieldScreen) 的曝光中点 UTC 使用。 |
-| 1569 | fun | `syncNtp` | 对时一次；成功后顺便标记两体拟合的参考时间可信。 |
-| 1594 | fun | `runTwoBodyFit` | — |
-| 1640 | fun | `writeTwoBodyExtrinsic` | 只在用户确认参考时间已校准后调用。 |
-| 1676 | fun | `startImuCalib` | — |
-| 1706 | fun | `manifestNote` | 读 zip 里的 session.json note（不解压整包；带 mtime 缓存），用于自动筛选 cal- 点阵内参包。 |
-| 1721 | fun | `isIntrinsicCalibZip` | cal- 前缀包含点阵内参、垂线/点阵板外参；内参列表只收真正的点阵内参包。 |
-| 1727 | fun | `runExtrinsicOn` | — |
-| 1770 | fun | `runIntrinsicOn` | — |
-| 1820 | fun | `applyExtrinsicConfig` | 写入外参配置（外部+私有），并使旧星垂失效；forced=二次确认后写入。 |
-| 1834 | fun | `confirmPendingExtrinsic` | — |
-| 1842 | fun | `cancelPendingExtrinsic` | — |
-| 1851 | fun | `logText` | 最近日志（供设置页弹窗查看）。 |
-| 1854 | fun | `exportDiagLog` | 导出日志到外部目录，返回路径。 |
-| 1867 | fun | `hubStatuses` | — |
-| 1886 | fun | `openStarPreview` | — |
-| 1890 | fun | `fillLocationFromSystem` | — |
-| 1906 | fun | `saveCaptureParams` | 保存当前选择的采集曝光/ISO（跨页面、重启保持）。 |
-| 1920 | fun | `headingElevationDeg` | 拍摄姿态：设备 +Y（机头）与水平面的夹角（度）。 水平持机 ≈ 0°；竖直举机对着太阳/月亮时 +Y 接近天顶 → 60°–90°。 机头方位 = 设备 +Y 在地面上的投影的方位；投影越短，对倾角越敏感、越不可靠。 |
-| 1928 | fun | `syncSnapshotContext` | 把当前站点与 NTP 钟差同步给采集控制器（写入采集包的 solve_snapshot）。 |
-| 1937 | fun | `applySite` | 切换当前站点（手动输入 / 常用站点列表）；同步解算快照上下文。 |
-| 1947 | fun | `addSite` | 手动添加一个常用站点（也用于"保存当前为站点"）。 |
-| 1959 | fun | `deleteSite` | — |
-| 1965 | fun | `importSites` | 从文件文本导入常用站点（逐行 "名称,纬度,经度" 或 JSON；重复项跳过）。 |
+| 81 | class | `GyroHarnessActivity` | 北辰星图主界面。 页面：-1 首页 / 0 台架 / 1 寻北 / 2 守北 / 3 星图 / 4 陀螺罗盘 / 5 设置 / 6 标定 传感器全部在独立 HandlerThread 上接收，积分直接用 SensorEvent.timestamp。 |
+| 96 | fun | `resultAgeMin` | 解算结果的采集时刻距今多少分钟（<0 表示无结果）。 |
+| 102 | fun | `resultStale` | 方位是否已退化（采集超过 5 分钟；历史包解算只应参考时间）。 |
+| 108 | fun | `resultAgeText` | 人类可读的采集时距：「12 分钟前 / 3.2 小时前 / 4.1 天前」。 |
+| 119 | fun | `lockNeedleToResult` | — |
+| 137 | fun | `unlockNeedle` | — |
+| 191 | class | `SolveOutcome` | 一次 solveBundle 的产出（当前站点结果 / 错误 / 参考 GNSS 结果）。 |
+| 248 | fun | `evalStarVertical` | — |
+| 317 | fun | `writeStarVertical` | — |
+| 388 | fun | `onCreate` | — |
+| 933 | fun | `onSurfaceTextureAvailable` | — |
+| 940 | fun | `onSurfaceTextureSizeChanged` | — |
+| 941 | fun | `onSurfaceTextureDestroyed` | — |
+| 942 | fun | `onSurfaceTextureUpdated` | — |
+| 946 | fun | `onResume` | ------------------------------------------------------------------ 生命周期 |
+| 954 | fun | `onPause` | — |
+| 962 | fun | `onStop` | — |
+| 967 | fun | `onDestroy` | — |
+| 977 | fun | `registerSensors` | ------------------------------------------------------------------ 传感器 |
+| 991 | fun | `onSensorChanged` | — |
+| 1061 | fun | `onAccuracyChanged` | — |
+| 1065 | fun | `onPress` | ------------------------------------------------------------------ 交互 |
+| 1069 | fun | `openCapturePage` | — |
+| 1080 | fun | `bundleDir` | — |
+| 1082 | fun | `refreshBundles` | — |
+| 1089 | fun | `solveLatestBundle` | — |
+| 1100 | fun | `solveBundle` | 解算一个采集包；onDone 在成功/失败时都会回调。 |
+| 1126 | fun | `frameUtc` | 新包的 utcMs 已含曝光中点与 NTP 修正（utcCorrected）；旧包回退到墙钟+钟差。 |
+| 1143 | fun | `upFor` | — |
+| 1385 | fun | `solveSelectedBundles` | — |
+| 1445 | fun | `exportJointReport` | — |
+| 1468 | fun | `calibSummaryText` | ------------------------------------------------------------------ 标定 |
+| 1475 | fun | `gyroBiasText` | 陀螺零偏（rad/s 存储，显示成 °/s）。 |
+| 1484 | fun | `accelBiasText` | — |
+| 1493 | fun | `startSixFace` | 六面法加速度零偏：每面 **6 s 倒数**（留出翻手机的时间）+ **15 s 采集**，共 6 面。 单面平放无法分离零偏与重力，必须多面。 |
+| 1570 | fun | `continueSixFace` | 用户确认后进入下一面。 |
+| 1598 | fun | `syncGnssTime` | GNSS 对时：直接读卫星时刻（location.time 为 UTC 毫秒），**不需要网络**。 干扰/欺骗防护： - 龄期 >5 s → 视为无星或过旧，不采用； - 精度 >100 m → 视为信号差/受干扰，不采用； - 与系统钟差 >1 天 → 时刻异常，不采用； - 若已有 NTP 结果且两者相差 >5 s → 疑似干扰，不采用。 |
+| 1633 | fun | `applyGnssTimeTrust` | 通过安全闸的 GNSS 时间样本写入：按单调时钟外推到当前真实 UTC，基础不确定度 ±(100+龄期×20) ms。 |
+| 1653 | fun | `applyManualClockSync` | 手动对时：用户明确输入的 UTC（YYYY-MM-DD HH:mm:ss），只保存本 App 偏移，不改系统时间；基础不确定度按 ±750 ms 计。 |
+| 1671 | fun | `recordClockSync` | 把本次钟差写入 ClockMonitor 持久化，供完整采集页 (FieldScreen) 的曝光中点 UTC 使用。 |
+| 1682 | fun | `syncNtp` | 对时一次；成功后顺便标记两体拟合的参考时间可信。 |
+| 1712 | fun | `runTwoBodyFit` | — |
+| 1758 | fun | `writeTwoBodyExtrinsic` | 只在用户确认参考时间已校准后调用。 |
+| 1794 | fun | `startImuCalib` | — |
+| 1824 | fun | `manifestNote` | 读 zip 里的 session.json note（不解压整包；带 mtime 缓存），用于自动筛选 cal- 点阵内参包。 |
+| 1839 | fun | `isIntrinsicCalibZip` | cal- 前缀包含点阵内参、垂线/点阵板外参；内参列表只收真正的点阵内参包。 |
+| 1845 | fun | `runExtrinsicOn` | — |
+| 1888 | fun | `runIntrinsicOn` | — |
+| 1938 | fun | `applyExtrinsicConfig` | 写入外参配置（外部+私有），并使旧星垂失效；forced=二次确认后写入。 |
+| 1952 | fun | `confirmPendingExtrinsic` | — |
+| 1960 | fun | `cancelPendingExtrinsic` | — |
+| 1969 | fun | `logText` | 最近日志（供设置页弹窗查看）。 |
+| 1972 | fun | `exportDiagLog` | 导出日志到外部目录，返回路径。 |
+| 1986 | fun | `hubStatuses` | 上游 0.9.139 StatusContent 模板的数据快照。 |
+| 2029 | fun | `openStarPreview` | — |
+| 2033 | fun | `fillLocationFromSystem` | — |
+| 2049 | fun | `saveCaptureParams` | 保存当前选择的采集曝光/ISO（跨页面、重启保持）。 |
+| 2063 | fun | `headingElevationDeg` | 拍摄姿态：设备 +Y（机头）与水平面的夹角（度）。 水平持机 ≈ 0°；竖直举机对着太阳/月亮时 +Y 接近天顶 → 60°–90°。 机头方位 = 设备 +Y 在地面上的投影的方位；投影越短，对倾角越敏感、越不可靠。 |
+| 2071 | fun | `syncSnapshotContext` | 把当前站点与 NTP 钟差同步给采集控制器（写入采集包的 solve_snapshot）。 |
+| 2080 | fun | `applySite` | 切换当前站点（手动输入 / 常用站点列表）；同步解算快照上下文。 |
+| 2090 | fun | `addSite` | 手动添加一个常用站点（也用于"保存当前为站点"）。 |
+| 2102 | fun | `deleteSite` | — |
+| 2108 | fun | `importSites` | 从文件文本导入常用站点（逐行 "名称,纬度,经度" 或 JSON；重复项跳过）。 |
 
 ### `harness/GyroHarnessSession.kt`
 
@@ -1697,11 +1714,10 @@
 
 | 行 | 类型 | 符号 | 摘要 |
 |---:|---|---|---|
-| 38 | class | `HubStatus` | 状态聚合里的一行。 |
-| 45 | fun | `HomeHubScreen` | — |
-| 181 | fun | `HubButton` | — |
-| 203 | fun | `HubDialog` | — |
-| 234 | fun | `HubLine` | — |
+| 44 | fun | `HomeHubScreen` | — |
+| 183 | fun | `HubButton` | — |
+| 205 | fun | `HubDialog` | — |
+| 236 | fun | `HubLine` | — |
 
 ### `ui/HomeScreen.kt`
 
@@ -1844,8 +1860,8 @@
 | 行 | 类型 | 符号 | 摘要 |
 |---:|---|---|---|
 | 37 | fun | `SettingsHubScreen` | — |
-| 266 | fun | `ToggleRow` | — |
-| 314 | fun | `Divider` | — |
+| 276 | fun | `ToggleRow` | — |
+| 324 | fun | `Divider` | — |
 
 ### `ui/SettingsScreen.kt`
 
@@ -1881,15 +1897,35 @@
 | 行 | 类型 | 符号 | 摘要 |
 |---:|---|---|---|
 | 51 | fun | `StarFixScreen` | — |
-| 442 | fun | `rotNorm` | — |
-| 964 | fun | `maxIsoOf` | 设备上限：控制器字段为 0 时，从 "34.7 μs – 1.00 s" 这类范围字符串里回退解析。 |
-| 970 | fun | `maxExpMsOf` | — |
-| 982 | fun | `exposureLabel` | — |
-| 995 | fun | `ChipRow` | — |
-| 1030 | fun | `ActionBtn` | — |
-| 1048 | fun | `ActionBtnSm` | — |
-| 1061 | fun | `SiteMiniBtn` | — |
-| 1073 | fun | `fmtUtcMinute` | UTC 时间显示：yyyy-MM-dd HH:mm:ss（UTC）。 |
+| 451 | fun | `rotNorm` | — |
+| 973 | fun | `maxIsoOf` | 设备上限：控制器字段为 0 时，从 "34.7 μs – 1.00 s" 这类范围字符串里回退解析。 |
+| 979 | fun | `maxExpMsOf` | — |
+| 991 | fun | `exposureLabel` | — |
+| 1004 | fun | `ChipRow` | — |
+| 1039 | fun | `ActionBtn` | — |
+| 1057 | fun | `ActionBtnSm` | — |
+| 1070 | fun | `SiteMiniBtn` | — |
+| 1082 | fun | `fmtUtcMinute` | UTC 时间显示：yyyy-MM-dd HH:mm:ss（UTC）。 |
+
+### `ui/StatusPanel.kt`
+
+| 行 | 类型 | 符号 | 摘要 |
+|---:|---|---|---|
+| 51 | class | `HubStatusSnapshot` | 状态聚合所需数据快照（上游 0.9.139 StatusContent 模板的 harness 版）。 |
+| 74 | class | `StatusImuCounter` | — |
+| 79 | fun | `reset` | — |
+| 82 | class | `StatusImuLive` | — |
+| 86 | fun | `rememberStatusImuLive` | — |
+| 97 | fun | `onSensorChanged` | — |
+| 110 | fun | `onAccuracyChanged` | — |
+| 134 | fun | `hubUtcFormat` | — |
+| 139 | fun | `formatUtcMillis` | — |
+| 142 | fun | `hubParseUtcMillis` | 手动对时输入：UTC YYYY-MM-DD HH:mm:ss；仅接受 2020..2100 范围内有效时间。 |
+| 150 | fun | `StatusPanelContent` | — |
+| 292 | fun | `HubStatusRow` | — |
+| 305 | fun | `HubSmallAction` | — |
+| 316 | fun | `hubBatteryPercent` | — |
+| 321 | fun | `hubFormatBytes` | — |
 
 ### `ui/Storage.kt`
 
@@ -2345,6 +2381,14 @@
 | 行 | 类型 | 符号 | 摘要 |
 |---:|---|---|---|
 | 11 | class | `GastDebugTest` | 对照：App 内部 GAST 与外部标准 GMST 是否一致（差值会被误当成经度误差）。 |
+
+### `GnssTimeTrustTest.kt`
+
+| 行 | 类型 | 符号 | 摘要 |
+|---:|---|---|---|
+| 14 | class | `GnssTimeTrustTest` | — |
+| 15 | fun | `eval` | — |
+| 61 | class | `ClockSyncSourceTest` | — |
 
 ### `GnssTruthTest.kt`
 

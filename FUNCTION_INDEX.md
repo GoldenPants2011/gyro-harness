@@ -839,10 +839,10 @@
 | 36 | fun | `autoTimeEnabled` | `fun autoTimeEnabled(): Boolean` |
 | 38 | fun | `networkAvailable` | `fun networkAvailable(): Boolean` |
 | 41 | class | `ClockStatus` | `class ClockStatus(` |
-| 55 | class | `ClockMonitor` | `class ClockMonitor(` |
-| 71 | fun | `recordSync` | `fun recordSync(offsetMs: Long) {` |
-| 80 | fun | `status` | `fun status(ephemerisAgeDays: Double = 0.0): ClockStatus {` |
-| 145 | fun | `abs` | `private fun abs(v: Long) = if (v < 0) -v else v` |
+| 57 | class | `ClockMonitor` | `class ClockMonitor(` |
+| 79 | fun | `recordSync` | `fun recordSync(offsetMs: Long, source: String = "ntp", baseUncertaintyMs: Double = 5.0) {` |
+| 95 | fun | `status` | `fun status(ephemerisAgeDays: Double = 0.0): ClockStatus {` |
+| 168 | fun | `abs` | `private fun abs(v: Long) = if (v < 0) -v else v` |
 
 ### `core/DemoScenes.kt`
 
@@ -863,6 +863,14 @@
 | 15 | object | `ErrorBudget` | `object ErrorBudget {` |
 | 21 | fun | `compute` | `fun compute(` |
 | 64 | fun | `totalSigmaMeters` | `fun totalSigmaMeters(rows: List<BudgetRow>): Double =` |
+
+### `core/GnssTimeTrustGate.kt`
+
+| 行 | 类型 | 名称 | 声明 |
+|---:|---|---|---|
+| 19 | object | `GnssTimeTrustGate` | `object GnssTimeTrustGate {` |
+| 25 | class | `Result` | `data class Result(val trusted: Boolean, val reason: String)` |
+| 27 | fun | `evaluate` | `fun evaluate(` |
 
 ### `core/NtpClient.kt`
 
@@ -1112,24 +1120,31 @@
 
 | 行 | 类型 | 名称 | 声明 |
 |---:|---|---|---|
-| 29 | class | `GnssRecorder` | `class GnssRecorder(private val context: Context) {` |
-| 31 | class | `Permission` | `enum class Permission { FINE, COARSE, NONE }` |
-| 33 | class | `Fix` | `private class Fix(val row: GnssRow, val elapsedMs: Long)` |
-| 52 | fun | `onLocationChanged` | `override fun onLocationChanged(location: Location) {` |
-| 63 | fun | `onStatusChanged` | `override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit` |
-| 64 | fun | `onProviderEnabled` | `override fun onProviderEnabled(provider: String) = Unit` |
-| 65 | fun | `onProviderDisabled` | `override fun onProviderDisabled(provider: String) = Unit` |
-| 69 | fun | `onSatelliteStatusChanged` | `override fun onSatelliteStatusChanged(status: GnssStatus) {` |
-| 107 | fun | `secondsSinceLastFix` | `fun secondsSinceLastFix(): Double {` |
-| 112 | fun | `start` | `fun start(): Boolean {` |
-| 132 | fun | `stop` | `fun stop() {` |
-| 142 | fun | `clearLive` | `fun clearLive() {` |
-| 149 | fun | `probeLastKnown` | `fun probeLastKnown() {` |
-| 163 | fun | `bestLive` | `fun bestLive(maxAgeMs: Long = 180_000L): GnssRow? {` |
-| 174 | fun | `rows` | `fun rows(): List<GnssRow> = liveFixes.map { it.row }` |
-| 180 | fun | `bestTrustedLive` | `fun bestTrustedLive(maxAgeMs: Long = 180_000L): GnssRow? = bestLive(maxAgeMs)?.takeIf { it.trusted }` |
-| 182 | fun | `toRow` | `private fun toRow(location: Location): GnssRow = GnssRow(` |
-| 191 | fun | `granted` | `private fun granted(permission: String): Boolean =` |
+| 31 | class | `GnssRecorder` | `class GnssRecorder(private val context: Context) {` |
+| 34 | class | `TimeSample` | `data class TimeSample(` |
+| 42 | class | `TimeTrust` | `data class TimeTrust(` |
+| 48 | class | `Permission` | `enum class Permission { FINE, COARSE, NONE }` |
+| 51 | class | `Integrity` | `data class Integrity(` |
+| 66 | class | `Fix` | `private class Fix(val row: GnssRow, val elapsedMs: Long)` |
+| 90 | fun | `onLocationChanged` | `override fun onLocationChanged(location: Location) {` |
+| 115 | fun | `onStatusChanged` | `override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit` |
+| 116 | fun | `onProviderEnabled` | `override fun onProviderEnabled(provider: String) = Unit` |
+| 117 | fun | `onProviderDisabled` | `override fun onProviderDisabled(provider: String) = Unit` |
+| 121 | fun | `onSatelliteStatusChanged` | `override fun onSatelliteStatusChanged(status: GnssStatus) {` |
+| 177 | fun | `secondsSinceLastFix` | `fun secondsSinceLastFix(): Double {` |
+| 182 | fun | `start` | `fun start(): Boolean {` |
+| 202 | fun | `stop` | `fun stop() {` |
+| 212 | fun | `clearLive` | `fun clearLive() {` |
+| 221 | fun | `probeLastKnown` | `fun probeLastKnown() {` |
+| 235 | fun | `integrity` | `fun integrity(): Integrity {` |
+| 253 | fun | `result` | `fun result(level: String, label: String, detail: String) = Integrity(` |
+| 295 | fun | `bestLive` | `fun bestLive(maxAgeMs: Long = 180_000L): GnssRow? {` |
+| 306 | fun | `rows` | `fun rows(): List<GnssRow> = liveFixes.map { it.row }` |
+| 312 | fun | `bestTrustedLive` | `fun bestTrustedLive(maxAgeMs: Long = 180_000L): GnssRow? = bestLive(maxAgeMs)?.takeIf { it.trusted }` |
+| 319 | fun | `trustedTimeSample` | `fun trustedTimeSample(maxAgeMs: Long = GnssTimeTrustGate.DEFAULT_MAX_AGE_MS): TimeTrust {` |
+| 349 | fun | `haversineM` | `private fun haversineM(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {` |
+| 359 | fun | `toRow` | `private fun toRow(location: Location): GnssRow = GnssRow(` |
+| 368 | fun | `granted` | `private fun granted(permission: String): Boolean =` |
 
 ### `android/ImuBiasCalibrator.kt`
 
@@ -1382,11 +1397,10 @@
 
 | 行 | 类型 | 名称 | 声明 |
 |---:|---|---|---|
-| 38 | class | `HubStatus` | `data class HubStatus(val label: String, val value: String, val ok: Boolean?)` |
-| 45 | fun | `HomeHubScreen` | `fun HomeHubScreen(` |
-| 181 | fun | `HubButton` | `private fun HubButton(` |
-| 203 | fun | `HubDialog` | `private fun HubDialog(title: String, onClose: () -> Unit, content: @Composable () -> Unit) {` |
-| 234 | fun | `HubLine` | `private fun HubLine(head: String, body: String) {` |
+| 44 | fun | `HomeHubScreen` | `fun HomeHubScreen(` |
+| 183 | fun | `HubButton` | `private fun HubButton(` |
+| 205 | fun | `HubDialog` | `private fun HubDialog(title: String, onClose: () -> Unit, content: @Composable () -> Unit) {` |
+| 236 | fun | `HubLine` | `private fun HubLine(head: String, body: String) {` |
 
 ### `ui/HomeScreen.kt`
 
@@ -1529,8 +1543,8 @@
 | 行 | 类型 | 名称 | 声明 |
 |---:|---|---|---|
 | 37 | fun | `SettingsHubScreen` | `fun SettingsHubScreen(` |
-| 266 | fun | `ToggleRow` | `private fun ToggleRow(` |
-| 314 | fun | `Divider` | `private fun Divider() {` |
+| 276 | fun | `ToggleRow` | `private fun ToggleRow(` |
+| 324 | fun | `Divider` | `private fun Divider() {` |
 
 ### `ui/SettingsScreen.kt`
 
@@ -1566,15 +1580,35 @@
 | 行 | 类型 | 名称 | 声明 |
 |---:|---|---|---|
 | 51 | fun | `StarFixScreen` | `fun StarFixScreen(` |
-| 442 | fun | `rotNorm` | `fun rotNorm(nx: Float, ny: Float): Pair<Float, Float> =` |
-| 964 | fun | `maxIsoOf` | `private fun maxIsoOf(s: FieldSessionController.State): Int {` |
-| 970 | fun | `maxExpMsOf` | `private fun maxExpMsOf(s: FieldSessionController.State): Double {` |
-| 982 | fun | `exposureLabel` | `private fun exposureLabel(ns: Long): String {` |
-| 995 | fun | `ChipRow` | `private fun ChipRow(` |
-| 1030 | fun | `ActionBtn` | `private fun ActionBtn(label: String, color: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {` |
-| 1048 | fun | `ActionBtnSm` | `private fun ActionBtnSm(label: String, color: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {` |
-| 1061 | fun | `SiteMiniBtn` | `private fun SiteMiniBtn(label: String, onClick: () -> Unit) {` |
-| 1073 | fun | `fmtUtcMinute` | `private fun fmtUtcMinute(ms: Long?): String =` |
+| 451 | fun | `rotNorm` | `fun rotNorm(nx: Float, ny: Float): Pair<Float, Float> =` |
+| 973 | fun | `maxIsoOf` | `private fun maxIsoOf(s: FieldSessionController.State): Int {` |
+| 979 | fun | `maxExpMsOf` | `private fun maxExpMsOf(s: FieldSessionController.State): Double {` |
+| 991 | fun | `exposureLabel` | `private fun exposureLabel(ns: Long): String {` |
+| 1004 | fun | `ChipRow` | `private fun ChipRow(` |
+| 1039 | fun | `ActionBtn` | `private fun ActionBtn(label: String, color: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {` |
+| 1057 | fun | `ActionBtnSm` | `private fun ActionBtnSm(label: String, color: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {` |
+| 1070 | fun | `SiteMiniBtn` | `private fun SiteMiniBtn(label: String, onClick: () -> Unit) {` |
+| 1082 | fun | `fmtUtcMinute` | `private fun fmtUtcMinute(ms: Long?): String =` |
+
+### `ui/StatusPanel.kt`
+
+| 行 | 类型 | 名称 | 声明 |
+|---:|---|---|---|
+| 51 | class | `HubStatusSnapshot` | `data class HubStatusSnapshot(` |
+| 74 | class | `StatusImuCounter` | `private class StatusImuCounter {` |
+| 79 | fun | `reset` | `fun reset() { samples = 0 }` |
+| 82 | class | `StatusImuLive` | `private class StatusImuLive(val hz: Double, val accel: Double, val gyro: Double, val static: Boolean)` |
+| 86 | fun | `rememberStatusImuLive` | `private fun rememberStatusImuLive(active: Boolean): StatusImuLive? {` |
+| 97 | fun | `onSensorChanged` | `override fun onSensorChanged(e: SensorEvent) {` |
+| 110 | fun | `onAccuracyChanged` | `override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}` |
+| 134 | fun | `hubUtcFormat` | `private fun hubUtcFormat(): SimpleDateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).apply {` |
+| 139 | fun | `formatUtcMillis` | `private fun formatUtcMillis(ms: Long): String = hubUtcFormat().format(Date(ms))` |
+| 142 | fun | `hubParseUtcMillis` | `private fun hubParseUtcMillis(text: String): Long? {` |
+| 150 | fun | `StatusPanelContent` | `internal fun StatusPanelContent(` |
+| 292 | fun | `HubStatusRow` | `private fun HubStatusRow(label: String, value: String, ok: Boolean?) {` |
+| 305 | fun | `HubSmallAction` | `private fun HubSmallAction(text: String, onClick: () -> Unit, enabled: Boolean = true) {` |
+| 316 | fun | `hubBatteryPercent` | `private fun hubBatteryPercent(context: Context): Int = runCatching {` |
+| 321 | fun | `hubFormatBytes` | `private fun hubFormatBytes(bytes: Long): String = when {` |
 
 ### `ui/Storage.kt`
 
@@ -1673,67 +1707,69 @@
 
 | 行 | 类型 | 名称 | 声明 |
 |---:|---|---|---|
-| 79 | class | `GyroHarnessActivity` | `class GyroHarnessActivity : ComponentActivity(), SensorEventListener, TextureView.SurfaceTextureListener {` |
-| 94 | fun | `resultAgeMin` | `private fun resultAgeMin(): Double {` |
-| 100 | fun | `resultStale` | `private fun resultStale(): Boolean {` |
-| 106 | fun | `resultAgeText` | `private fun resultAgeText(): String {` |
-| 117 | fun | `lockNeedleToResult` | `private fun lockNeedleToResult() {` |
-| 135 | fun | `unlockNeedle` | `private fun unlockNeedle() {` |
-| 189 | class | `SolveOutcome` | `private class SolveOutcome(` |
-| 226 | fun | `evalStarVertical` | `private fun evalStarVertical() {` |
-| 295 | fun | `writeStarVertical` | `private fun writeStarVertical(): String {` |
-| 366 | fun | `onCreate` | `override fun onCreate(savedInstanceState: Bundle?) {` |
-| 848 | fun | `onSurfaceTextureAvailable` | `override fun onSurfaceTextureAvailable(surface: SurfaceTexture, width: Int, height: Int) {` |
-| 855 | fun | `onSurfaceTextureSizeChanged` | `override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) = Unit` |
-| 856 | fun | `onSurfaceTextureDestroyed` | `override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean = true` |
-| 857 | fun | `onSurfaceTextureUpdated` | `override fun onSurfaceTextureUpdated(surface: SurfaceTexture) = Unit` |
-| 861 | fun | `onResume` | `override fun onResume() {` |
-| 868 | fun | `onPause` | `override fun onPause() {` |
-| 876 | fun | `onStop` | `override fun onStop() {` |
-| 881 | fun | `onDestroy` | `override fun onDestroy() {` |
-| 891 | fun | `registerSensors` | `private fun registerSensors() {` |
-| 905 | fun | `onSensorChanged` | `override fun onSensorChanged(event: SensorEvent) {` |
-| 975 | fun | `onAccuracyChanged` | `override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit` |
-| 979 | fun | `onPress` | `private fun onPress() {` |
-| 983 | fun | `openCapturePage` | `private fun openCapturePage(plumb: Boolean = false, intrinsic: Boolean = false) {` |
-| 994 | fun | `bundleDir` | `private fun bundleDir(): File = File(getExternalFilesDir(null) ?: filesDir, "sessions")` |
-| 996 | fun | `refreshBundles` | `private fun refreshBundles() {` |
-| 1003 | fun | `solveLatestBundle` | `private fun solveLatestBundle() {` |
-| 1014 | fun | `solveBundle` | `private fun solveBundle(zip: File, onDone: ((StarFix.Result?, String?) -> Unit)? = null) {` |
-| 1040 | fun | `frameUtc` | `fun frameUtc(fr: com.dsh.starpos.field.FrameAnalysis): Long =` |
-| 1057 | fun | `upFor` | `fun upFor(fr: com.dsh.starpos.field.FrameAnalysis): DoubleArray? {` |
-| 1299 | fun | `solveSelectedBundles` | `private fun solveSelectedBundles() {` |
-| 1359 | fun | `exportJointReport` | `private fun exportJointReport(): String {` |
-| 1382 | fun | `calibSummaryText` | `private fun calibSummaryText(): String = deviceCalib?.let {` |
-| 1389 | fun | `gyroBiasText` | `private fun gyroBiasText(): String {` |
-| 1398 | fun | `accelBiasText` | `private fun accelBiasText(): String {` |
-| 1407 | fun | `startSixFace` | `private fun startSixFace() {` |
-| 1484 | fun | `continueSixFace` | `private fun continueSixFace() {` |
-| 1512 | fun | `syncGnssTime` | `private fun syncGnssTime() {` |
-| 1559 | fun | `recordClockSync` | `private fun recordClockSync(offsetMs: Long) {` |
-| 1569 | fun | `syncNtp` | `private fun syncNtp() {` |
-| 1594 | fun | `runTwoBodyFit` | `private fun runTwoBodyFit() {` |
-| 1640 | fun | `writeTwoBodyExtrinsic` | `private fun writeTwoBodyExtrinsic(): String {` |
-| 1676 | fun | `startImuCalib` | `private fun startImuCalib() {` |
-| 1706 | fun | `manifestNote` | `private fun manifestNote(file: File): String {` |
-| 1721 | fun | `isIntrinsicCalibZip` | `private fun isIntrinsicCalibZip(file: File): Boolean {` |
-| 1727 | fun | `runExtrinsicOn` | `private fun runExtrinsicOn(zipName: String) {` |
-| 1770 | fun | `runIntrinsicOn` | `private fun runIntrinsicOn(zipName: String) {` |
-| 1820 | fun | `applyExtrinsicConfig` | `private fun applyExtrinsicConfig(cfg: com.dsh.starpos.field.ExtrinsicConfig, forced: Boolean): String {` |
-| 1834 | fun | `confirmPendingExtrinsic` | `private fun confirmPendingExtrinsic() {` |
-| 1842 | fun | `cancelPendingExtrinsic` | `private fun cancelPendingExtrinsic() {` |
-| 1851 | fun | `logText` | `private fun logText(): String = com.dsh.starpos.android.DiagLog.tail(120).joinToString("\n")` |
-| 1854 | fun | `exportDiagLog` | `private fun exportDiagLog(): String = runCatching {` |
-| 1867 | fun | `hubStatuses` | `private fun hubStatuses(): List<HubStatus> = listOf(` |
-| 1886 | fun | `openStarPreview` | `private fun openStarPreview() {` |
-| 1890 | fun | `fillLocationFromSystem` | `private fun fillLocationFromSystem() {` |
-| 1906 | fun | `saveCaptureParams` | `private fun saveCaptureParams() {` |
-| 1920 | fun | `headingElevationDeg` | `private fun headingElevationDeg(upCam: DoubleArray): Double {` |
-| 1928 | fun | `syncSnapshotContext` | `private fun syncSnapshotContext() {` |
-| 1937 | fun | `applySite` | `private fun applySite(la: Double, lo: Double, name: String?) {` |
-| 1947 | fun | `addSite` | `private fun addSite(name: String, lat: Double, lon: Double) {` |
-| 1959 | fun | `deleteSite` | `private fun deleteSite(s: com.dsh.starpos.field.SiteEntry) {` |
-| 1965 | fun | `importSites` | `private fun importSites(text: String) {` |
+| 81 | class | `GyroHarnessActivity` | `class GyroHarnessActivity : ComponentActivity(), SensorEventListener, TextureView.SurfaceTextureListener {` |
+| 96 | fun | `resultAgeMin` | `private fun resultAgeMin(): Double {` |
+| 102 | fun | `resultStale` | `private fun resultStale(): Boolean {` |
+| 108 | fun | `resultAgeText` | `private fun resultAgeText(): String {` |
+| 119 | fun | `lockNeedleToResult` | `private fun lockNeedleToResult() {` |
+| 137 | fun | `unlockNeedle` | `private fun unlockNeedle() {` |
+| 191 | class | `SolveOutcome` | `private class SolveOutcome(` |
+| 248 | fun | `evalStarVertical` | `private fun evalStarVertical() {` |
+| 317 | fun | `writeStarVertical` | `private fun writeStarVertical(): String {` |
+| 388 | fun | `onCreate` | `override fun onCreate(savedInstanceState: Bundle?) {` |
+| 933 | fun | `onSurfaceTextureAvailable` | `override fun onSurfaceTextureAvailable(surface: SurfaceTexture, width: Int, height: Int) {` |
+| 940 | fun | `onSurfaceTextureSizeChanged` | `override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) = Unit` |
+| 941 | fun | `onSurfaceTextureDestroyed` | `override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean = true` |
+| 942 | fun | `onSurfaceTextureUpdated` | `override fun onSurfaceTextureUpdated(surface: SurfaceTexture) = Unit` |
+| 946 | fun | `onResume` | `override fun onResume() {` |
+| 954 | fun | `onPause` | `override fun onPause() {` |
+| 962 | fun | `onStop` | `override fun onStop() {` |
+| 967 | fun | `onDestroy` | `override fun onDestroy() {` |
+| 977 | fun | `registerSensors` | `private fun registerSensors() {` |
+| 991 | fun | `onSensorChanged` | `override fun onSensorChanged(event: SensorEvent) {` |
+| 1061 | fun | `onAccuracyChanged` | `override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit` |
+| 1065 | fun | `onPress` | `private fun onPress() {` |
+| 1069 | fun | `openCapturePage` | `private fun openCapturePage(plumb: Boolean = false, intrinsic: Boolean = false) {` |
+| 1080 | fun | `bundleDir` | `private fun bundleDir(): File = File(getExternalFilesDir(null) ?: filesDir, "sessions")` |
+| 1082 | fun | `refreshBundles` | `private fun refreshBundles() {` |
+| 1089 | fun | `solveLatestBundle` | `private fun solveLatestBundle() {` |
+| 1100 | fun | `solveBundle` | `private fun solveBundle(zip: File, onDone: ((StarFix.Result?, String?) -> Unit)? = null) {` |
+| 1126 | fun | `frameUtc` | `fun frameUtc(fr: com.dsh.starpos.field.FrameAnalysis): Long =` |
+| 1143 | fun | `upFor` | `fun upFor(fr: com.dsh.starpos.field.FrameAnalysis): DoubleArray? {` |
+| 1385 | fun | `solveSelectedBundles` | `private fun solveSelectedBundles() {` |
+| 1445 | fun | `exportJointReport` | `private fun exportJointReport(): String {` |
+| 1468 | fun | `calibSummaryText` | `private fun calibSummaryText(): String = deviceCalib?.let {` |
+| 1475 | fun | `gyroBiasText` | `private fun gyroBiasText(): String {` |
+| 1484 | fun | `accelBiasText` | `private fun accelBiasText(): String {` |
+| 1493 | fun | `startSixFace` | `private fun startSixFace() {` |
+| 1570 | fun | `continueSixFace` | `private fun continueSixFace() {` |
+| 1598 | fun | `syncGnssTime` | `private fun syncGnssTime() {` |
+| 1633 | fun | `applyGnssTimeTrust` | `private fun applyGnssTimeTrust(trust: GnssRecorder.TimeTrust, automatic: Boolean): Boolean {` |
+| 1653 | fun | `applyManualClockSync` | `private fun applyManualClockSync(targetMs: Long) {` |
+| 1671 | fun | `recordClockSync` | `private fun recordClockSync(offsetMs: Long, source: String = "ntp", baseUncertaintyMs: Double = 5.0) {` |
+| 1682 | fun | `syncNtp` | `private fun syncNtp() {` |
+| 1712 | fun | `runTwoBodyFit` | `private fun runTwoBodyFit() {` |
+| 1758 | fun | `writeTwoBodyExtrinsic` | `private fun writeTwoBodyExtrinsic(): String {` |
+| 1794 | fun | `startImuCalib` | `private fun startImuCalib() {` |
+| 1824 | fun | `manifestNote` | `private fun manifestNote(file: File): String {` |
+| 1839 | fun | `isIntrinsicCalibZip` | `private fun isIntrinsicCalibZip(file: File): Boolean {` |
+| 1845 | fun | `runExtrinsicOn` | `private fun runExtrinsicOn(zipName: String) {` |
+| 1888 | fun | `runIntrinsicOn` | `private fun runIntrinsicOn(zipName: String) {` |
+| 1938 | fun | `applyExtrinsicConfig` | `private fun applyExtrinsicConfig(cfg: com.dsh.starpos.field.ExtrinsicConfig, forced: Boolean): String {` |
+| 1952 | fun | `confirmPendingExtrinsic` | `private fun confirmPendingExtrinsic() {` |
+| 1960 | fun | `cancelPendingExtrinsic` | `private fun cancelPendingExtrinsic() {` |
+| 1969 | fun | `logText` | `private fun logText(): String = com.dsh.starpos.android.DiagLog.tail(120).joinToString("\n")` |
+| 1972 | fun | `exportDiagLog` | `private fun exportDiagLog(): String = runCatching {` |
+| 1986 | fun | `hubStatuses` | `private fun hubStatuses(): HubStatusSnapshot {` |
+| 2029 | fun | `openStarPreview` | `private fun openStarPreview() {` |
+| 2033 | fun | `fillLocationFromSystem` | `private fun fillLocationFromSystem() {` |
+| 2049 | fun | `saveCaptureParams` | `private fun saveCaptureParams() {` |
+| 2063 | fun | `headingElevationDeg` | `private fun headingElevationDeg(upCam: DoubleArray): Double {` |
+| 2071 | fun | `syncSnapshotContext` | `private fun syncSnapshotContext() {` |
+| 2080 | fun | `applySite` | `private fun applySite(la: Double, lo: Double, name: String?) {` |
+| 2090 | fun | `addSite` | `private fun addSite(name: String, lat: Double, lon: Double) {` |
+| 2102 | fun | `deleteSite` | `private fun deleteSite(s: com.dsh.starpos.field.SiteEntry) {` |
+| 2108 | fun | `importSites` | `private fun importSites(text: String) {` |
 
 ### `harness/GyroHarnessSession.kt`
 
@@ -1995,7 +2031,7 @@
 | 57 | fun | `scanFiles` | `fun scanFiles(` |
 | 115 | fun | `toObs` | `fun toObs(samples: List<Sample>): List<TwoBodyCalib.Obs> =` |
 
-主工程合计：**1387** 个声明（fun 1106 / 类型 281）。
+主工程合计：**1413** 个声明（fun 1125 / 类型 288）。
 
 ## 测试与离线工具附录（app/src/test/kotlin）
 
@@ -2360,6 +2396,14 @@
 | 行 | 类型 | 名称 | 声明 |
 |---:|---|---|---|
 | 11 | class | `GastDebugTest` | `class GastDebugTest {` |
+
+### `GnssTimeTrustTest.kt`
+
+| 行 | 类型 | 名称 | 声明 |
+|---:|---|---|---|
+| 14 | class | `GnssTimeTrustTest` | `class GnssTimeTrustTest {` |
+| 15 | fun | `eval` | `private fun eval(` |
+| 61 | class | `ClockSyncSourceTest` | `class ClockSyncSourceTest {` |
 
 ### `GnssTruthTest.kt`
 
@@ -3152,5 +3196,5 @@
 |---:|---|---|---|
 | 16 | class | `ZenithFrameTest` | `class ZenithFrameTest {` |
 
-测试/离线工具附录合计：**463** 个声明（fun 290 / 类型 173）。
-全库合计：**1850** 个声明。
+测试/离线工具附录合计：**466** 个声明（fun 291 / 类型 175）。
+全库合计：**1879** 个声明。

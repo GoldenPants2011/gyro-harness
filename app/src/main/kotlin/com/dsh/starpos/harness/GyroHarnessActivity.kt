@@ -41,6 +41,7 @@ import com.dsh.starpos.android.AccelBiasStore
 import com.dsh.starpos.android.CatalogHolder
 import com.dsh.starpos.android.DiagLog
 import com.dsh.starpos.android.FieldSessionController
+import com.dsh.starpos.android.GnssRecorder
 import com.dsh.starpos.android.StarCamera
 import com.dsh.starpos.field.DeviceCalib
 import com.dsh.starpos.ui.AppBg
@@ -56,7 +57,7 @@ import com.dsh.starpos.ui.HarnessScreen
 import com.dsh.starpos.ui.HarnessMaterialTheme
 import com.dsh.starpos.ui.HomeHubScreen
 import com.dsh.starpos.ui.HoldScreen
-import com.dsh.starpos.ui.HubStatus
+import com.dsh.starpos.ui.HubStatusSnapshot
 import com.dsh.starpos.ui.NorthScreen
 import com.dsh.starpos.ui.SensorsScreen
 import com.dsh.starpos.ui.SettingsHubScreen
@@ -68,6 +69,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
 /**
@@ -201,6 +203,26 @@ class GyroHarnessActivity : ComponentActivity(), SensorEventListener, TextureVie
     private val bundles = mutableStateOf<List<File>>(emptyList())
     private val selectedBundles = mutableStateOf<Set<String>>(emptySet())
     private val jointRows = mutableStateOf<List<Triple<String, Double, Double>>>(emptyList())
+    /** 从状态聚合「看会话」跳到星图页时自动打开「采集包与解算」全屏弹窗。 */
+    private val openBundleSheetOnEnter = mutableStateOf(false)
+
+    // ---------------- 时钟 / GNSS 可信自动对时（移植上游 0.9.139） ----------------
+    private val prefsStarpos by lazy { getSharedPreferences("starpos", MODE_PRIVATE) }
+    private val clockMonitorPhone by lazy {
+        com.dsh.starpos.core.ClockMonitor(
+            com.dsh.starpos.android.AndroidTimeSource(this),
+            com.dsh.starpos.android.SharedPreferencesStore(this),
+        )
+    }
+    private val clockStatus = mutableStateOf<com.dsh.starpos.core.ClockStatus?>(null)
+    private val gnssTimeRecorder by lazy { GnssRecorder(this) }
+    private val gnssTimeTrust = mutableStateOf(GnssRecorder.TimeTrust(false, "尚未检测（打开状态聚合后实时检测）"))
+    private val syncMsg = mutableStateOf<String?>(null)
+    private val ntpSyncing = mutableStateOf(false)
+    private val gnssSyncing = mutableStateOf(false)
+    private val autoGnssEnabled = mutableStateOf(true)
+    private val statusPanelActive = mutableStateOf(false)
+    private var autoNtpTried = false
 
     // ---------------- 标定 ----------------
     private val imuCollecting = mutableStateOf(false)
@@ -423,6 +445,8 @@ class GyroHarnessActivity : ComponentActivity(), SensorEventListener, TextureVie
         sensorThread = HandlerThread("harness-sensors").also { it.start() }
         sensorHandler = Handler(sensorThread.looper)
         registerSensors()
+        autoGnssEnabled.value = prefsStarpos.getBoolean("auto_gnss_time", true)
+        clockStatus.value = clockMonitorPhone.status()
         syncNtp()
         refreshBundles()
         // 成对 profile：启动时把现有 active 外参/星垂迁移成一个 profile（不覆盖已有标定）
@@ -455,6 +479,42 @@ class GyroHarnessActivity : ComponentActivity(), SensorEventListener, TextureVie
                 }
             }
             val st = fieldState.value
+            // 状态聚合打开时：启动 GNSS 时间监听、实时安全闸检测；时钟陈旧且设置开启时自动一次可信 GNSS 对时（上游 0.9.139 逻辑）
+            val statusActiveNow = statusPanelActive.value
+            LaunchedEffect(statusActiveNow) {
+                if (!statusActiveNow) {
+                    runCatching { gnssTimeRecorder.stop() }
+                    return@LaunchedEffect
+                }
+                runCatching { gnssTimeRecorder.start() }
+                runCatching { fieldCtrl.refreshPreflight(fieldState.value.clock) }
+                refreshBundles()
+                clockStatus.value = runCatching { clockMonitorPhone.status() }.getOrNull()
+                val prefs = prefsStarpos
+                val clk0 = clockStatus.value
+                if (!autoNtpTried && clk0 != null && clk0.stale && clk0.networkAvailable && prefs.getBoolean("auto_ntp", true)) {
+                    autoNtpTried = true
+                    syncNtp()
+                }
+                var autoGnssTried = false
+                while (isActive) {
+                    val trust = withContext(Dispatchers.IO) {
+                        runCatching { gnssTimeRecorder.trustedTimeSample() }.getOrElse {
+                            GnssRecorder.TimeTrust(false, "读取GPS时间异常：${it.message}")
+                        }
+                    }
+                    gnssTimeTrust.value = trust
+                    val stClock = runCatching { clockMonitorPhone.status() }.getOrNull()
+                    if (stClock != null) clockStatus.value = stClock
+                    if (!autoGnssTried && stClock != null && trust.trusted && trust.sample != null && stClock.stale &&
+                        prefs.getBoolean("auto_gnss_time", true)
+                    ) {
+                        autoGnssTried = true
+                        applyGnssTimeTrust(trust, automatic = true)
+                    }
+                    delay(1000)
+                }
+            }
             val holdSnap = remember(hubTick) { hold.snapshot() }
             val compassSnap = remember(hubTick) { compass.snapshot() }
             HarnessMaterialTheme {
@@ -483,10 +543,28 @@ class GyroHarnessActivity : ComponentActivity(), SensorEventListener, TextureVie
                                 appName = "北辰星图",
                                 subtitle = "星图定北 · 盲对时",
                                 version = BuildConfig.VERSION_NAME,
-                                statuses = remember(hubTick) { hubStatuses() },
+                                status = remember(hubTick, gnssTimeTrust.value, syncMsg.value, ntpSyncing.value, autoGnssEnabled.value, clockStatus.value, deviceCalib, starLat.value, starLon.value) {
+                                    hubStatuses()
+                                },
                                 onOpenStar = { mode.value = 3 },
                                 onOpenSensors = { mode.value = 4 },
                                 onOpenSettings = { mode.value = 5 },
+                                onStatusActive = { active ->
+                                    statusPanelActive.value = active
+                                },
+                                onRefreshStatus = {
+                                    clockStatus.value = runCatching { clockMonitorPhone.status() }.getOrNull()
+                                    runCatching { fieldCtrl.refreshPreflight(fieldState.value.clock) }
+                                    refreshBundles()
+                                },
+                                onSyncNtpStatus = { syncNtp() },
+                                onGnssSync = { syncGnssTime() },
+                                onManualSync = { targetMs -> applyManualClockSync(targetMs) },
+                                onOpenCapture = { openCapturePage() },
+                                onOpenSessions = {
+                                    openBundleSheetOnEnter.value = true
+                                    mode.value = 3
+                                },
                             )
 
                             0 -> HarnessScreen(
@@ -566,6 +644,11 @@ class GyroHarnessActivity : ComponentActivity(), SensorEventListener, TextureVie
                                 ntpStatus = ntpStatus.value,
                                 onNtpServerChange = { ntpServer.value = it },
                                 onSyncNtp = { syncNtp() },
+                                autoGnssEnabled = autoGnssEnabled.value,
+                                onAutoGnssChange = { enabled ->
+                                    autoGnssEnabled.value = enabled
+                                    prefsStarpos.edit().putBoolean("auto_gnss_time", enabled).apply()
+                                },
                                 gnssStatus = gnssStatus.value,
                                 onSyncGnss = { syncGnssTime() },
                                 logText = logText(),
@@ -806,6 +889,8 @@ class GyroHarnessActivity : ComponentActivity(), SensorEventListener, TextureVie
                                 onDeleteSite = { s -> deleteSite(s) },
                                 onImportSites = { text -> importSites(text) },
                                 onOpenZenith = { showZenith = true },
+                                openBundleSheetOnEnter = openBundleSheetOnEnter.value,
+                                onBundleSheetRequestHandled = { openBundleSheetOnEnter.value = false },
                             )
                         }
                     }
@@ -863,6 +948,7 @@ class GyroHarnessActivity : ComponentActivity(), SensorEventListener, TextureVie
         if (!sensorsOn) registerSensors()
         // 从完整采集页/标定采集页返回后刷新包列表（外参/内参/星垂列表自动跟上）
         refreshBundles()
+        runCatching { clockStatus.value = clockMonitorPhone.status() }
     }
 
     override fun onPause() {
@@ -1510,45 +1596,71 @@ class GyroHarnessActivity : ComponentActivity(), SensorEventListener, TextureVie
      *  - 若已有 NTP 结果且两者相差 >5 s → 疑似干扰，不采用。
      */
     private fun syncGnssTime() {
-        gnssStatus.value = "搜索卫星…"
-        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            gnssStatus.value = "无定位权限，无法用 GNSS 对时"
-            return
-        }
-        val lm = getSystemService(LOCATION_SERVICE) as android.location.LocationManager
-        runCatching {
-            lm.getCurrentLocation(
-                android.location.LocationManager.GPS_PROVIDER, null, mainExecutor,
-            ) { loc ->
-                if (loc == null) {
-                    gnssStatus.value = "未取得 GNSS 定位（需要天空视野；室内不可用）"
-                    return@getCurrentLocation
-                }
-                val ageMs = (SystemClock.elapsedRealtimeNanos() - loc.elapsedRealtimeNanos) / 1_000_000L
-                val now = System.currentTimeMillis()
-                val utc = loc.time
-                val off = utc - now
-                val acc = loc.accuracy
-                gnssStatus.value = when {
-                    ageMs > 5_000L -> "GNSS 时刻过旧（${ageMs / 1000} s），室外重试"
-                    acc > 100f -> "GNSS 精度差（%.0f m），疑似受干扰，未采用".format(acc)
-                    kotlin.math.abs(off) > 86_400_000L -> "GNSS 时刻异常（偏差 %.0f 天），未采用".format(off / 86_400_000.0)
-                    ntpOk.value && kotlin.math.abs(off - ntpOffsetMs) > 5_000L ->
-                        "GNSS 与 NTP 相差 %.1f s，疑似干扰/欺骗，未采用".format((off - ntpOffsetMs) / 1000.0)
-                            else -> {
-        ntpOffsetMs = off
-        recordClockSync(off)
-        syncSnapshotContext()
-                                ntpAtMs = now
-                        ntpOk.value = true
-                        twoBodyTimeOk.value = true
-                        val msg = "GNSS 对时成功：钟差 %+.2f s（精度 %.0f m）".format(off / 1000.0, acc)
-                        android.widget.Toast.makeText(this@GyroHarnessActivity, msg, android.widget.Toast.LENGTH_LONG).show()
-                        "钟差 %+.2f s · GNSS（精度 %.0f m，龄期 %d ms）".format(off / 1000.0, acc, ageMs)
+        if (gnssSyncing.value) return
+        gnssSyncing.value = true
+        gnssStatus.value = "检测 GNSS 时间可信度…"
+        syncMsg.value = "检测 GNSS 时间可信度…"
+        lifecycleScope.launch {
+            try {
+                runCatching { gnssTimeRecorder.start() }
+                var trust = GnssRecorder.TimeTrust(false, "尚未取得 GPS 实时定位")
+                val deadline = SystemClock.elapsedRealtime() + 5_000L
+                while (SystemClock.elapsedRealtime() < deadline) {
+                    trust = withContext(Dispatchers.IO) {
+                        runCatching { gnssTimeRecorder.trustedTimeSample() }.getOrElse {
+                            GnssRecorder.TimeTrust(false, "读取 GPS 时间异常：${it.message}")
+                        }
                     }
+                    gnssTimeTrust.value = trust
+                    if (trust.trusted) break
+                    delay(250)
                 }
+                if (!trust.trusted || trust.sample == null) {
+                    val msg = "GNSS对时被安全闸拒绝：${trust.reason}"
+                    gnssStatus.value = msg
+                    syncMsg.value = msg
+                } else {
+                    applyGnssTimeTrust(trust, automatic = false)
+                }
+            } finally {
+                gnssSyncing.value = false
+                if (!statusPanelActive.value) runCatching { gnssTimeRecorder.stop() }
             }
-        }.onFailure { gnssStatus.value = "GNSS 对时失败：${it.message}" }
+        }
+    }
+
+    /** 通过安全闸的 GNSS 时间样本写入：按单调时钟外推到当前真实 UTC，基础不确定度 ±(100+龄期×20) ms。 */
+    private fun applyGnssTimeTrust(trust: GnssRecorder.TimeTrust, automatic: Boolean): Boolean {
+        val sample = trust.sample ?: return false
+        if (!trust.trusted) return false
+        val nowElapsed = SystemClock.elapsedRealtime()
+        val trueUtcNow = sample.utcMs + (nowElapsed - sample.elapsedRealtimeMs)
+        val offset = trueUtcNow - System.currentTimeMillis()
+        val base = 100.0 + sample.ageSec.coerceIn(0.0, 30.0) * 20.0
+        recordClockSync(offset, source = "gnss", baseUncertaintyMs = base)
+        ntpOk.value = true
+        twoBodyTimeOk.value = true
+        gnssStatus.value = "钟差 %+.1f s · GNSS可信（GPS %d颗 · ±%.0f m · 龄期 %.1f s · 基础不确定度 ±%.0f ms）".format(
+            offset / 1000.0, sample.satellitesUsed, sample.accuracyM, sample.ageSec, base,
+        )
+        ntpStatus.value = "钟差 %+.1f s · GNSS".format(offset / 1000.0)
+        val msg = "GNSS可信${if (automatic) "自动" else "手动"}对时成功：GPS ${sample.satellitesUsed}颗 · 偏差 ${offset} ms · 基础不确定度 ±${base.toInt()} ms"
+        syncMsg.value = msg
+        return true
+    }
+
+    /** 手动对时：用户明确输入的 UTC（YYYY-MM-DD HH:mm:ss），只保存本 App 偏移，不改系统时间；基础不确定度按 ±750 ms 计。 */
+    private fun applyManualClockSync(targetMs: Long) {
+        val offset = targetMs - System.currentTimeMillis()
+        recordClockSync(offset, source = "manual", baseUncertaintyMs = 750.0)
+        ntpOk.value = true
+        twoBodyTimeOk.value = true
+        ntpStatus.value = "钟差 %+.1f s · 手动 UTC".format(-offset / 1000.0)
+        syncMsg.value = "手动对时成功：UTC %s（用户确认；基础不确定度 ±750 ms）".format(
+            java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).apply {
+                timeZone = java.util.TimeZone.getTimeZone("UTC")
+            }.format(java.util.Date(targetMs)),
+        )
     }
     /** NTP 钟差（ms）：参考时刻 = 帧 wall clock + ntpOffsetMs。 */
     @Volatile private var ntpOffsetMs: Long = 0L
@@ -1556,37 +1668,43 @@ class GyroHarnessActivity : ComponentActivity(), SensorEventListener, TextureVie
     @Volatile private var ntpAtMs: Long = 0L
 
     /** 把本次钟差写入 ClockMonitor 持久化，供完整采集页 (FieldScreen) 的曝光中点 UTC 使用。 */
-    private fun recordClockSync(offsetMs: Long) {
+    private fun recordClockSync(offsetMs: Long, source: String = "ntp", baseUncertaintyMs: Double = 5.0) {
         runCatching {
-            com.dsh.starpos.core.ClockMonitor(
-                com.dsh.starpos.android.AndroidTimeSource(this),
-                com.dsh.starpos.android.SharedPreferencesStore(this),
-            ).recordSync(offsetMs)
+            clockMonitorPhone.recordSync(offsetMs, source = source, baseUncertaintyMs = baseUncertaintyMs)
+            clockStatus.value = clockMonitorPhone.status()
+            ntpOffsetMs = offsetMs
+            ntpAtMs = System.currentTimeMillis()
+            syncSnapshotContext()
         }
     }
 
     /** 对时一次；成功后顺便标记两体拟合的参考时间可信。 */
     private fun syncNtp() {
+        if (ntpSyncing.value) return
+        ntpSyncing.value = true
         ntpStatus.value = "对时中…"
         lifecycleScope.launch {
-            val r = withContext(Dispatchers.IO) {
-                // 依次：用户选的服务器 → 多服务器回退 → HTTP 授时兜底
-                runCatching { com.dsh.starpos.core.NtpClient.query(ntpServer.value, 2000) }.getOrNull()
-                    ?: runCatching { com.dsh.starpos.core.NtpClient.queryAny(1500) }.getOrNull()
-                    ?: runCatching { com.dsh.starpos.core.NtpClient.queryHttp(3000) }.getOrNull()
-            }
-            if (r == null) {
-                ntpOk.value = false
-                twoBodyTimeOk.value = false
-                ntpStatus.value = "对时失败（${ntpServer.value}）"
-            } else {
-        ntpOk.value = true
-        twoBodyTimeOk.value = true
-        ntpOffsetMs = r.offsetMs
-        recordClockSync(r.offsetMs)
-        syncSnapshotContext()
-        ntpAtMs = System.currentTimeMillis()
-                ntpStatus.value = "钟差 %+.1f s · %s".format(-r.offsetMs / 1000.0, r.server)
+            try {
+                val r = withContext(Dispatchers.IO) {
+                    // 依次：用户选的服务器 → 多服务器回退 → HTTP 授时兜底
+                    runCatching { com.dsh.starpos.core.NtpClient.query(ntpServer.value, 2000) }.getOrNull()
+                        ?: runCatching { com.dsh.starpos.core.NtpClient.queryAny(1500) }.getOrNull()
+                        ?: runCatching { com.dsh.starpos.core.NtpClient.queryHttp(3000) }.getOrNull()
+                }
+                if (r == null) {
+                    ntpOk.value = false
+                    twoBodyTimeOk.value = false
+                    ntpStatus.value = "对时失败（${ntpServer.value}）"
+                    syncMsg.value = "对时失败：无网络或 NTP 不可达（离线时请手动确认 UTC）"
+                } else {
+                    ntpOk.value = true
+                    twoBodyTimeOk.value = true
+                    recordClockSync(r.offsetMs, source = "ntp", baseUncertaintyMs = 5.0)
+                    ntpStatus.value = "钟差 %+.1f s · %s".format(-r.offsetMs / 1000.0, r.server)
+                    syncMsg.value = "对时成功（${r.server}）：偏差 ${r.offsetMs} ms，往返 ${r.rttMs} ms"
+                }
+            } finally {
+                ntpSyncing.value = false
             }
         }
     }
@@ -1864,24 +1982,49 @@ class GyroHarnessActivity : ComponentActivity(), SensorEventListener, TextureVie
         msg
     }
 
-    private fun hubStatuses(): List<HubStatus> = listOf(
-        HubStatus("相机权限", if (permCam.value) "已授予" else "未授予", permCam.value),
-        HubStatus("定位权限", if (permLoc.value) "已授予" else "未授予", permLoc.value),
-        HubStatus(
-            "星历",
-            com.dsh.starpos.android.EphemerisAvailability.statusText(this),
-            com.dsh.starpos.astro.ephemeris.JplEphemeris.isInstalled(),
-        ),
-        HubStatus("站点", "%.4f° / %.4f°".format(starLat.value, starLon.value), null),
-        HubStatus("本机标定", deviceCalib?.let { "零偏 %.2f°".format(it.biasTiltDeg()) } ?: "未加载", true),
-        HubStatus(
-            "陀螺",
-            hold.snapshot().gyroHz.let { if (it.isNaN()) "采样中…" else "%.0f Hz".format(it) },
-            true,
-        ),
-        HubStatus("NTP", ntpStatus.value, if (ntpOk.value) true else null),
-        HubStatus("上次解算", starResult.value?.let { "真北 %.2f°".format(it.northAzDeg) } ?: "无", null),
-    )
+    /** 上游 0.9.139 StatusContent 模板的数据快照。 */
+    private fun hubStatuses(): HubStatusSnapshot {
+        val st = fieldState.value
+        val clk = clockStatus.value ?: runCatching { clockMonitorPhone.status() }.getOrNull()
+        val intr = st.intrinsics ?: runCatching { com.dsh.starpos.android.CameraProbe.loadCalibrationFile(this, "0") }.getOrNull()
+        val bias = runCatching { AccelBiasStore.load(this) }.getOrNull()
+        val biasText = bias?.let { b ->
+            "(%.1f, %.1f, %.1f) mg · 等效倾斜 %.2f°".format(
+                b.bias[0] * 101.97, b.bias[1] * 101.97, b.bias[2] * 101.97,
+                Math.toDegrees(
+                    Math.atan(
+                        kotlin.math.sqrt(b.bias[0] * b.bias[0] + b.bias[1] * b.bias[1] + b.bias[2] * b.bias[2]) / 9.80665,
+                    ),
+                ),
+            )
+        } ?: "未标定（设置 → 标定）"
+        return HubStatusSnapshot(
+            cameraText = st.cameraLine.ifBlank { "未检查（点刷新）" },
+            cameraOk = st.cameraLine.isNotBlank(),
+            intrinsicsText = intr?.let { "fx=%.1f  fy=%.1f  来源 %s".format(it.fx, it.fy, it.source) } ?: "未检查",
+            intrinsicsOk = intr != null,
+            imuFallbackHz = hold.snapshot().gyroHz,
+            extrinsicText = st.extrinsicText.ifBlank { deviceCalib?.extrinsic?.let { "外参 %.2f°".format(it.angleDeg) } ?: "未加载" },
+            extrinsicOk = st.extrinsicText.contains("已载入") || deviceCalib?.extrinsic != null,
+            ephemerisText = com.dsh.starpos.android.EphemerisAvailability.statusText(this),
+            ephemerisOk = com.dsh.starpos.astro.ephemeris.JplEphemeris.isInstalled(),
+            accelBiasText = biasText,
+            accelBiasOk = bias?.calibrated == true,
+            gnssText = "%s · %s · 卫星 %d".format(
+                st.gnssPermission,
+                if (st.gnssReady) st.gnssLastFixText else "尚未定位",
+                st.gnssSatellites,
+            ),
+            gnssOk = st.gnssReady,
+            clockText = if (clk == null || clk.offlineHours.isInfinite()) "从未对时" else "脱网 %.1f 小时 · ±%d ms".format(clk.offlineHours, clk.clockUncertaintyMs.toInt()),
+            clockOk = clk != null && !clk.stale && !clk.offlineHours.isInfinite(),
+            syncMsg = syncMsg.value,
+            gnssTimeTrust = gnssTimeTrust.value,
+            gnssAutoEnabled = autoGnssEnabled.value,
+            syncingNtp = ntpSyncing.value,
+            versionLabel = "${BuildConfig.VERSION_NAME}（versionCode ${BuildConfig.VERSION_CODE}）",
+        )
+    }
 
     private fun openStarPreview() {
         previewView?.let { runCatching { fieldCtrl.openPreview(it) } }

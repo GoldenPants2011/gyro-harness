@@ -51,6 +51,8 @@ fun SettingsHubScreen(
     ntpStatus: String,
     onNtpServerChange: (String) -> Unit,
     onSyncNtp: () -> Unit,
+    autoGnssEnabled: Boolean,
+    onAutoGnssChange: (Boolean) -> Unit,
     gnssStatus: String,
     onSyncGnss: () -> Unit,
     logText: String,
@@ -128,9 +130,17 @@ fun SettingsHubScreen(
                 contentAlignment = Alignment.Center,
             ) { Text("立即对时（NTP）", color = AppText, fontSize = 12.sp) }
 
+            Spacer(Modifier.height(8.dp))
+            Divider()
+            ToggleRow(
+                "GNSS 可信自动对时",
+                "打开状态聚合时，若时钟陈旧且 GPS 通过安全闸（授权/GPS 开启/实时 gps 定位 ≤15s/精度 ≤50m/卫星 ≥4/完整性 OK）则自动用 GNSS UTC 对时；不可信一律拒绝",
+                autoGnssEnabled,
+                onAutoGnssChange,
+            )
             Spacer(Modifier.height(10.dp))
             Text(
-                "GNSS 对时（脱网可用，需天空视野）：$gnssStatus",
+                "GNSS 可信对时（脱网可用，需天空视野）：$gnssStatus",
                 color = if (gnssStatus.contains("钟差")) AppOk else AppDim,
                 fontSize = 10.sp,
             )
@@ -139,10 +149,10 @@ fun SettingsHubScreen(
                 Modifier.fillMaxWidth().height(42.dp).background(AppCard2, RoundedCornerShape(12.dp))
                     .clickable { onSyncGnss() },
                 contentAlignment = Alignment.Center,
-            ) { Text("GNSS 对时", color = AppText, fontSize = 12.sp) }
+            ) { Text("GNSS 可信对时（手动检测一次）", color = AppText, fontSize = 12.sp) }
             Spacer(Modifier.height(4.dp))
             Text(
-                "干扰防护：龄期 >5 s、精度 >100 m、与 NTP 差 >5 s、时刻偏差 >1 天，均判为不可信并拒绝采用。",
+                "安全闸：须已授权、系统 GPS 开启、gps 来源实时定位且龄期 ≤15 s、精度 ≤50 m、参与定位卫星 ≥4、GNSS 完整性 level=OK、UTC 合理；网络定位/旧位置/弱信号/跳变一律拒绝。手动检测最多等待约 5 s 的 GPS 实时定位。",
                 color = AppDim, fontSize = 9.sp,
             )
         }
@@ -314,7 +324,6 @@ private fun ToggleRow(
 private fun Divider() {
     Box(Modifier.fillMaxWidth().height(1.dp).background(AppCard2))
 }
-
 
 
 

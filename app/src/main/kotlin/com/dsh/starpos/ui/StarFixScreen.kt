@@ -112,6 +112,9 @@ fun StarFixScreen(
     onDeleteSite: (SiteEntry) -> Unit = {},
     onImportSites: (String) -> Unit = {},
     onOpenZenith: () -> Unit = {},
+    /** 从状态聚合「看会话」进入时自动打开「采集包与解算」全屏弹窗。 */
+    openBundleSheetOnEnter: Boolean = false,
+    onBundleSheetRequestHandled: () -> Unit = {},
 ) {
     var showTuning by remember { mutableStateOf(false) }
     var showSiteAdd by remember { mutableStateOf(false) }
@@ -143,6 +146,12 @@ fun StarFixScreen(
     var showSunConfirm by remember { mutableStateOf(false) }
     var showStation by remember { mutableStateOf(false) }
     var showBundles by remember { mutableStateOf(false) }
+    LaunchedEffect(openBundleSheetOnEnter) {
+        if (openBundleSheetOnEnter) {
+            showBundles = true
+            onBundleSheetRequestHandled()
+        }
+    }
     LaunchedEffect(showBundles) {
         while (showBundles) {
             onRefreshBundles()
