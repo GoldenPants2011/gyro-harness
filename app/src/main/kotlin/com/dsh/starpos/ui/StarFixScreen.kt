@@ -239,7 +239,8 @@ fun StarFixScreen(
         SectionCard(
             title = "站点与对准",
             subtitle = "%.3f° / %.3f°".format(latDeg, lonDeg),
-) {
+            defaultExpanded = true,
+        ) {
         // ---------------- 站点 ----------------
         val siteOk = latDeg.isFinite() && lonDeg.isFinite() && !(latDeg == 0.0 && lonDeg == 0.0)
         Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = AppCard)) {
@@ -320,61 +321,68 @@ fun StarFixScreen(
 
         Spacer(Modifier.height(8.dp))
 
-        // ---------------- 对准辅助：只在有站点时给出可见星预期 ----------------
+        // ---------------- 对准辅助：实时响应系统 GPS 状态（关闭/不可用/等待/实时定位） ----------------
         Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = AppCard)) {
             Column(Modifier.padding(10.dp)) {
                 Text("对准辅助", color = AppDim, fontSize = 10.sp)
-                if (!siteOk) {
+                val gpsFallback = when {
+                    !state.aimGpsOn -> "系统 GPS：已关闭（或不可用）"
+                    !state.aimGpsUsable -> "系统 GPS：已开启 · 定位权限未授予（不可用）"
+                    state.aimGpsReady -> "系统 GPS：已开启 · 实时定位"
+                    else -> "系统 GPS：已开启 · 等待卫星定位…"
+                }
+                val gpsText = state.aimGpsStatus.ifBlank { gpsFallback }
+                val gpsColor = when {
+                    state.aimGpsReady -> AppOk
+                    state.aimGpsOn && state.aimGpsUsable -> AppWarn
+                    else -> AppBad
+                }
+                Text(gpsText, color = gpsColor, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                val hdg = state.headingDeg
+                val hdgText = if (hdg.isNaN()) "机头方位 —" else "机头方位 %.0f°".format(hdg)
+                val pitch = state.cameraPitchDeg
+                val pitchText = if (pitch.isNaN()) "俯仰 —" else "俯仰 %+.0f°".format(pitch)
+                Text("$hdgText · $pitchText", color = AppText, fontSize = 11.sp)
+                if (state.aimNote.isNotBlank()) {
                     Text(
-                        "先填入站点坐标（手动输入或用当前位置），再给出对准方向与可见星预期。",
-                        color = AppWarn,
-                        fontSize = 10.5.sp,
+                        state.aimNote,
+                        color = if (state.aimGpsOn && state.aimGpsUsable) AppDim else AppWarn,
+                        fontSize = 9.sp,
+                        lineHeight = 12.sp,
                     )
-                } else {
-                    val hdg = state.headingDeg
-                    val hdgText = if (hdg.isNaN()) "方位 —"
-                    else "机头方位 %.0f°".format(hdg)
-                    val pitch = state.cameraPitchDeg
-                    val pitchText = if (pitch.isNaN()) "俯仰 —" else "俯仰 %+.0f°".format(pitch)
-                    Text("$hdgText · $pitchText", color = AppText, fontSize = 11.sp)
-                    if (state.aimNote.isNotBlank()) {
-                        Text(
-                            state.aimNote,
-                            color = if (state.gnssReady) AppDim else AppWarn,
-                            fontSize = 9.sp,
-                            lineHeight = 12.sp,
-                        )
-                    }
+                }
+                if (state.aimGpsOn && state.aimGpsUsable) {
+                    // GPS 开启：未定位时先给不依赖 GPS 的相互角距；实时定位后给高度/方位参考。
                     state.aimPairs.forEach { Text("★ $it", color = AppOk, fontSize = 11.sp) }
                     state.aimBodies.forEach { Text("· $it", color = AppDim, fontSize = 10.sp) }
-                    val intr = state.intrinsics
-                    val res = Regex("active=([0-9]+)[^0-9]+([0-9]+)").find(state.cameraLine)
-                    val w = res?.groupValues?.getOrNull(1)?.toDoubleOrNull()
-                    val h = res?.groupValues?.getOrNull(2)?.toDoubleOrNull()
-                    if (!pitch.isNaN() && intr != null && w != null && h != null) {
-                        val hFov = 2 * Math.toDegrees(kotlin.math.atan(w / (2 * intr.fx)))
-                        val vFov = 2 * Math.toDegrees(kotlin.math.atan(h / (2 * intr.fy)))
-                        if (pitch < -2.0) {
-                            Text("俯仰在地平面之下：看不到星", color = AppDim, fontSize = 10.sp)
-                        } else {
-                            Text(
-                                "视场 %.0f°×%.0f° · 可见星预期（当前朝向）".format(hFov, vFov),
-                                color = AppDim, fontSize = 10.sp,
-                            )
-                            Column(Modifier.fillMaxWidth()) {
-                                listOf(3, 5, 7, 8).forEach { b ->
-                                    val n = AimStars.visibleStars(hFov, vFov, pitch, b)
-                                    Row(Modifier.fillMaxWidth().padding(vertical = 1.dp)) {
-                                        Text(
-                                            "Bortle %d（%.1f 等）".format(b, AimStars.limitingMag(b)),
-                                            color = AppDim, fontSize = 10.sp,
-                                        )
-                                        Spacer(Modifier.weight(1f))
-                                        Text(
-                                            if (n <= 0) "—" else "约 %d 颗".format(n),
-                                            color = if (n > 150) AppOk else AppText, fontSize = 10.sp,
-                                        )
-                                    }
+                }
+                val intr = state.intrinsics
+                val res = Regex("active=([0-9]+)[^0-9]+([0-9]+)").find(state.cameraLine)
+                val w = res?.groupValues?.getOrNull(1)?.toDoubleOrNull()
+                val h = res?.groupValues?.getOrNull(2)?.toDoubleOrNull()
+                if (!pitch.isNaN() && intr != null && w != null && h != null) {
+                    val hFov = 2 * Math.toDegrees(kotlin.math.atan(w / (2 * intr.fx)))
+                    val vFov = 2 * Math.toDegrees(kotlin.math.atan(h / (2 * intr.fy)))
+                    if (pitch < -2.0) {
+                        Text("俯仰在地平面之下：看不到星", color = AppDim, fontSize = 10.sp)
+                    } else {
+                        Text(
+                            "视场 %.0f°×%.0f° · 可见星预期（当前朝向）".format(hFov, vFov),
+                            color = AppDim, fontSize = 10.sp,
+                        )
+                        Column(Modifier.fillMaxWidth()) {
+                            listOf(3, 5, 7, 8).forEach { b ->
+                                val n = AimStars.visibleStars(hFov, vFov, pitch, b)
+                                Row(Modifier.fillMaxWidth().padding(vertical = 1.dp)) {
+                                    Text(
+                                        "Bortle %d（%.1f 等）".format(b, AimStars.limitingMag(b)),
+                                        color = AppDim, fontSize = 10.sp,
+                                    )
+                                    Spacer(Modifier.weight(1f))
+                                    Text(
+                                        if (n <= 0) "—" else "约 %d 颗".format(n),
+                                        color = if (n > 150) AppOk else AppText, fontSize = 10.sp,
+                                    )
                                 }
                             }
                         }

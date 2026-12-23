@@ -4,6 +4,7 @@ package com.dsh.starpos.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,8 +14,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,6 +41,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dsh.starpos.android.FieldSessionController
+import com.dsh.starpos.field.SessionJointAnalyzer
 import java.io.File
 
 /**
@@ -318,7 +322,7 @@ internal fun SunConfirmDialog(onConfirm: () -> Unit, onClose: () -> Unit) {
     }
 }
 
-/** 采集包列表弹层：按时间降序，前缀区分星图/日月/外参，勾选后单包解算或联解。 */
+/** 采集包与解算全屏弹窗：按类型多选筛选（并列图标、可多重勾选），勾选后单包解算或联解。 */
 @Composable
 internal fun BundleSheet(
     bundles: List<File>,
@@ -333,125 +337,163 @@ internal fun BundleSheet(
     onExport: () -> Unit,
     onClose: () -> Unit,
 ) {
-    androidx.compose.ui.window.Dialog(onDismissRequest = onClose) {
-        Card(
-            Modifier.fillMaxWidth().padding(14.dp).heightIn(max = 560.dp),
-            colors = CardDefaults.cardColors(containerColor = AppCard),
+    var selectedKinds by remember { mutableStateOf(PACKAGE_TYPE_KEYS) }
+    val filtered = bundles.filter { SessionJointAnalyzer.kindOf(it) in selectedKinds }
+    val hiddenSelected = bundles.count { it.name in selected && SessionJointAnalyzer.kindOf(it) !in selectedKinds }
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onClose,
+        properties = androidx.compose.ui.window.DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
+    ) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .background(AppBg)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
-            Column(Modifier.padding(14.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("采集包", color = AppText, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                    Spacer(Modifier.width(8.dp))
-                    Text("${bundles.size} 个 · 已选 ${selected.size}", color = AppDim, fontSize = 10.sp)
-                    Spacer(Modifier.weight(1f))
-                    Text("校时", color = AppAccent, fontSize = 11.sp, modifier = Modifier.clickable { onSyncNtp() })
-                    Spacer(Modifier.width(10.dp))
-                    Text("刷新", color = AppAccent, fontSize = 11.sp, modifier = Modifier.clickable { onRefresh() })
-                    Spacer(Modifier.width(10.dp))
-                    Text("关闭", color = AppDim, fontSize = 11.sp, modifier = Modifier.clickable { onClose() })
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("采集包与解算", color = AppText, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    "${filtered.size}/${bundles.size} 个 · 已选 ${selected.size}" +
+                        if (hiddenSelected > 0) "（筛选外 $hiddenSelected）" else "",
+                    color = if (hiddenSelected > 0) AppWarn else AppDim,
+                    fontSize = 10.sp,
+                )
+                Spacer(Modifier.weight(1f))
+                Text("校时", color = AppAccent, fontSize = 12.sp, modifier = Modifier.clickable { onSyncNtp() }.padding(6.dp))
+                Text("刷新", color = AppAccent, fontSize = 12.sp, modifier = Modifier.clickable { onRefresh() }.padding(6.dp))
+                Text("关闭", color = AppDim, fontSize = 12.sp, modifier = Modifier.clickable { onClose() }.padding(6.dp))
+            }
+            ntpText?.let {
+                Spacer(Modifier.height(2.dp))
+                Text(it, color = if (it.contains("钟差")) AppOk else AppDim, fontSize = 10.sp)
+            }
+            Spacer(Modifier.height(8.dp))
+            Text("数据包类型（可多选）", color = AppDim, fontSize = 10.sp)
+            Spacer(Modifier.height(4.dp))
+            PackageTypeFilterRow(
+                selected = selectedKinds,
+                onToggle = { k -> selectedKinds = if (k in selectedKinds) selectedKinds - k else selectedKinds + k },
+                onSelectAll = { selectedKinds = PACKAGE_TYPE_KEYS },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(6.dp))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("点击采集包勾选/取消；多个星光或日月包可联解", color = AppDim, fontSize = 9.sp, modifier = Modifier.weight(1f))
+                if (selected.isNotEmpty()) {
+                    Text("清空已选", color = AppWarn, fontSize = 10.sp, modifier = Modifier.clickable {
+                        selected.forEach { onToggle(it) }
+                    }.padding(horizontal = 4.dp, vertical = 4.dp))
                 }
-                ntpText?.let {
-                    Spacer(Modifier.height(2.dp))
-                    Text(it, color = if (it.contains("钟差")) AppOk else AppDim, fontSize = 9.sp)
+            }
+            Spacer(Modifier.height(2.dp))
+            when {
+                bundles.isEmpty() -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Text("还没有采集包；先到采集页拍照，或点上方「刷新」", color = AppDim, fontSize = 12.sp)
                 }
-                Spacer(Modifier.height(8.dp))
-                Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
-                    bundles.forEach { f ->
+                selectedKinds.isEmpty() -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Text("请至少勾选一种数据包类型（点上方「全选」可恢复全部）", color = AppWarn, fontSize = 12.sp)
+                }
+                filtered.isEmpty() -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Text("当前类型筛选下没有采集包；可勾选其它类型或点「全选」", color = AppDim, fontSize = 12.sp)
+                }
+                else -> Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                    filtered.forEach { f ->
                         val name = f.name
-                        val kind = when {
-                            name.startsWith("sun-") -> "日"
-                            name.startsWith("moon-") -> "月"
-                            name.startsWith("ext-") -> "外参"
-                            name.startsWith("star-") -> "星"
-                            else -> "包"
-                        }
-                        val kindColor = when (kind) {
-                            "星" -> AppOk
-                            "日" -> AppAmber
-                            "月" -> AppAccent
-                            "外参" -> AppWarn
-                            else -> AppDim
-                        }
+                        val kind = SessionJointAnalyzer.kindOf(f)
+                        val opt = PACKAGE_TYPE_OPTIONS.firstOrNull { it.key == kind }
+                        val kindLabel = opt?.label ?: "其它"
+                        val kindColor = opt?.color ?: AppDim
                         val picked = selected.contains(name)
                         Row(
                             Modifier
                                 .fillMaxWidth()
                                 .clickable { onToggle(name) }
-                                .padding(vertical = 6.dp),
+                                .padding(vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Box(
                                 Modifier
-                                    .size(16.dp)
+                                    .size(19.dp)
                                     .background(
                                         if (picked) AppAccent else Color.Transparent,
                                         RoundedCornerShape(4.dp),
-                                    ),
-                            )
-                            Spacer(Modifier.width(8.dp))
+                                    )
+                                    .border(1.dp, if (picked) AppAccent else AppDim, RoundedCornerShape(4.dp)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (picked) Text("✓", color = Color(0xFF070B12), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Spacer(Modifier.width(9.dp))
                             Text(
-                                kind,
+                                kindLabel,
                                 color = kindColor,
                                 fontSize = 10.sp,
                                 modifier = Modifier
                                     .background(AppCard2, RoundedCornerShape(5.dp))
-                                    .padding(horizontal = 5.dp, vertical = 1.dp),
+                                    .padding(horizontal = 6.dp, vertical = 2.dp),
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 name.removePrefix("sun-").removePrefix("moon-").removePrefix("star-")
                                     .removePrefix("ext-cam0-session-")
-                                    .removeSuffix(".zip").takeLast(18),
+                                    .removeSuffix(".zip").takeLast(30),
                                 color = if (picked) AppText else AppDim,
-                                fontSize = 10.sp,
+                                fontSize = 11.sp,
                                 fontFamily = FontFamily.Monospace,
+                                modifier = Modifier.weight(1f),
                             )
                         }
                     }
-                    if (bundles.isEmpty()) {
-                        Text("还没有采集包", color = AppDim, fontSize = 10.sp)
-                    }
                 }
-                jointText?.let {
-                    Spacer(Modifier.height(8.dp))
-                    Text(it, color = AppAccent, fontSize = 10.sp)
-                }
-                if (rows.isNotEmpty()) {
-                    Spacer(Modifier.height(4.dp))
+            }
+            if (jointText != null) {
+                Spacer(Modifier.height(6.dp))
+                Text(jointText, color = AppAccent, fontSize = 10.sp)
+            }
+            if (rows.isNotEmpty()) {
+                Spacer(Modifier.height(4.dp))
+                Column(Modifier.fillMaxWidth().heightIn(max = 100.dp).verticalScroll(rememberScrollState())) {
                     rows.forEach { (nm, north, dt) ->
                         Text(
-                            "• ${nm.takeLast(24)}  真北 %.2f°  δt %+.1f s".format(north, dt),
+                            "• ${nm.takeLast(28)}  真北 %.2f°  δt %+.1f s".format(north, dt),
                             color = AppDim, fontSize = 9.sp,
                         )
                     }
                 }
-                Spacer(Modifier.height(10.dp))
-                Row(Modifier.fillMaxWidth()) {
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth()) {
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .background(if (selected.isNotEmpty()) AppAccent else AppCard2, RoundedCornerShape(12.dp))
+                        .clickable { if (selected.isNotEmpty()) onSolve() },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        if (selected.size > 1) "联解选中（${selected.size}）" else "解算选中",
+                        color = if (selected.isNotEmpty()) Color(0xFF070B12) else AppDim,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
+                if (rows.isNotEmpty()) {
+                    Spacer(Modifier.width(10.dp))
                     Box(
                         Modifier
-                            .weight(1f)
-                            .height(44.dp)
-                            .background(if (selected.isNotEmpty()) AppAccent else AppCard2, RoundedCornerShape(12.dp))
-                            .clickable { if (selected.isNotEmpty()) onSolve() },
+                            .height(48.dp)
+                            .background(AppCard2, RoundedCornerShape(12.dp))
+                            .clickable { onExport() }
+                            .padding(horizontal = 16.dp),
                         contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            if (selected.size > 1) "联解选中（${selected.size}）" else "解算选中",
-                            color = if (selected.isNotEmpty()) Color(0xFF070B12) else AppDim,
-                            fontSize = 12.sp,
-                        )
-                    }
-                    if (rows.isNotEmpty()) {
-                        Spacer(Modifier.width(10.dp))
-                        Box(
-                            Modifier
-                                .height(44.dp)
-                                .background(AppCard2, RoundedCornerShape(12.dp))
-                                .clickable { onExport() }
-                                .padding(horizontal = 14.dp),
-                            contentAlignment = Alignment.Center,
-                        ) { Text("导出报告", color = AppAccent, fontSize = 12.sp) }
-                    }
+                    ) { Text("导出报告", color = AppAccent, fontSize = 12.sp) }
                 }
             }
         }

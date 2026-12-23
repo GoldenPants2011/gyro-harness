@@ -5,6 +5,7 @@ package com.dsh.starpos.ui
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -27,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -80,12 +82,16 @@ fun SectionCard(
                     Text(subtitle, color = subtitleColor, fontSize = 10.sp)
                     Spacer(Modifier.width(8.dp))
                 }
-                Text(
-                    "▾",
-                    color = AppDim,
-                    fontSize = 11.sp,
-                    modifier = Modifier.size(12.dp).rotate(if (expanded) 180f else 0f),
-                )
+                // 标签折叠图标稍微加大（11→14sp / 20dp 触控区域），便于现场一眼看到展开/收起。
+                Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+                    Text(
+                        "▾",
+                        color = AppDim,
+                        fontSize = 14.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.rotate(if (expanded) 180f else 0f),
+                    )
+                }
             }
             if (expanded) {
                 Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) {
@@ -258,6 +264,5 @@ fun AppLogo(size: androidx.compose.ui.unit.Dp = 64.dp) {
         drawCircle(AppOk, radius = r * 0.07f, center = androidx.compose.ui.geometry.Offset(cx, cy))
     }
 }
-
 
 

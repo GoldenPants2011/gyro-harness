@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import android.content.Intent
 import androidx.core.content.FileProvider
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import com.dsh.starpos.BuildConfig
 import java.io.File
 import com.dsh.starpos.android.AndroidTimeSource
@@ -523,18 +524,40 @@ fun FieldScreen(
                     3 -> "高"; 2 -> "中"; 1 -> "低"; else -> "未标定"
                 }
                 Text("$hdgText · $pitchText · 罗盘精度：$acc", color = Color(0xFFBFD0E8), fontSize = 12.sp)
+                val gpsFallback = when {
+                    !state.aimGpsOn -> "系统 GPS：已关闭（或不可用）"
+                    !state.aimGpsUsable -> "系统 GPS：已开启 · 定位权限未授予（不可用）"
+                    state.aimGpsReady -> "系统 GPS：已开启 · 实时定位"
+                    else -> "系统 GPS：已开启 · 等待卫星定位…"
+                }
+                val gpsText = state.aimGpsStatus.ifBlank { gpsFallback }
+                val gpsColor = when {
+                    state.aimGpsReady -> FieldOk
+                    state.aimGpsOn && state.aimGpsUsable -> FieldWarn
+                    else -> FieldBad
+                }
+                Text(
+                    gpsText,
+                    color = gpsColor,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
                 if (state.aimNote.isNotBlank()) {
                     Text(
                         state.aimNote,
-                        color = if (state.gnssReady) Color(0xFF7E889C) else Color(0xFFE8B45A),
+                        color = if (state.aimGpsOn && state.aimGpsUsable) Color(0xFF7E889C) else FieldWarn,
                         fontSize = 10.sp,
-                        modifier = Modifier.padding(top = 2.dp),
+                        modifier = Modifier.padding(top = 1.dp),
                     )
                 }
-                if (state.aimPairs.isNotEmpty()) {
-                    state.aimPairs.forEach { p -> Text("★ $p", color = FieldOk, fontSize = 12.sp) }
+                if (state.aimGpsOn && state.aimGpsUsable) {
+                    // GPS 开启：未定位时先给不依赖 GPS 的相互角距；实时定位后给高度/方位参考。
+                    if (state.aimPairs.isNotEmpty()) {
+                        state.aimPairs.forEach { p -> Text("★ $p", color = FieldOk, fontSize = 12.sp) }
+                    }
+                    state.aimBodies.forEach { b -> Text("· $b", color = Color(0xFF9AA5B8), fontSize = 11.sp) }
                 }
-                state.aimBodies.forEach { b -> Text("· $b", color = Color(0xFF9AA5B8), fontSize = 11.sp) }
                 run {
                     val pitchDeg = state.cameraPitchDeg
                     val intr = state.intrinsics

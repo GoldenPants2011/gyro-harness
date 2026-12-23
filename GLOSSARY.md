@@ -162,6 +162,10 @@
 | 首页（HomeHub） | 状态聚合 + 原理/使用/关于弹窗入口。 |
 | 设置（SettingsHub） | 外观（夜间琥珀/色觉辅助）、NTP 对时、诊断日志、标定（含陀螺尺度/入口）、陀螺仪测试、采集页、关于。 |
 | 采集页（FieldScreen）/ 完整采集页 | 相机预览、参数、预检、标定采集（外参/内参/垂线/点阵/日月计数）、打包导出。 |
+| 采集包与解算（全屏弹窗） | 星图页「采集包与解算」打开的全屏 Dialog（`BundleSheet`）：顶部数据包类型并列图标多选筛选，列表多选采集包后单包解算/联解，可校时/刷新/导出报告；`会话` 页同样带类型筛选。 |
+| 数据包类型筛选（PackageTypeFilter） | `PackageTypeFilterRow`：星光 ★ / 太阳 ☀ / 月亮 ☾ / 外参 ⚙ / 标定 ▦ / 旧版 ○ 并列图标，小方框为多选标记；可多选、可「全选」恢复；类型由 `SessionJointAnalyzer.kindOf(file)` 按文件名前缀分类。 |
+| 系统 GPS 实时状态（aimGps*） | 对准辅助每 500 ms 刷新：GPS 关闭→「已关闭（或不可用）」且暂停高度/方位参考；开启但无权限→不可用；开启等待卫星定位→先给出不依赖 GPS 的天体相互角距；获得可信实时定位→相互角距 + 高度/方位参考。 |
+| 对准辅助 | 磁罗盘粗对准：机头方位/俯仰、系统 GPS 状态、天体相互角距（同框/视场判断）、实时高度/方位参考、可见星数估计（Bortle）。 |
 | 会话 / 采集包与解算 | 本地 sessions zip 管理、重命名/导出/分享/清理；多选联解/报告导出（Results/Sessions 组件）。 |
 | 参考 GNSS 对照 | 同一帧同一标定只换站点（当前站点 vs 包内可信 GNSS 站点），显示 Δ真北/ΔUTC；只认 trusted GPS/synthetic。 |
 | 竖持警告 / 退化 | 拍摄仰角大（机头 +Y 靠近天顶），机头方位敏感；自动禁用北向指示并提示。结果过期（>5min/旧包）标“方位已退化，不可锁定”。 |
@@ -229,6 +233,9 @@
 | `Theme.kt` (`HarnessMaterialTheme`, `applyTheme`, `App*` 颜色) / `Kit.kt` (`CompassDial`, `SectionCard`, `Btn`, `StatusChip`) | 深色/夜间琥珀主题与通用 Compose 控件。 |
 | `tools/offline/OfflineEvalMain` / `eval-stars.ps1` / `eval-sunmoon.ps1` / `eval-starpair.ps1` / `inspect-intrinsics.ps1` / `run-offline-eval.ps1` | 离线批量评测 CLI/脚本；`inspect`=内参审计；`stars`=星包对时/寻北；`sun/moon`=日月对时；`starpair`=星对诊断。 |
 | `tools/build_function_index.py` | 生成本文档索引 `FUNCTION_INDEX.md` 与全量符号词汇表 `GLOSSARY_SYMBOLS.md`。 |
+| `PackageTypeFilter.kt`（`PackageTypeOption` / `PACKAGE_TYPE_OPTIONS` / `PACKAGE_TYPE_KEYS` / `packageTypeLabel` / `PackageTypeFilterRow`） | 采集包/解算界面数据包类型筛选组件（并列图标、可多重勾选）。 |
+| `StarFixDialogs.BundleSheet` / `SessionJointAnalyzer.kindOf` / `Storage.kindOf` | 全屏采集包与解算弹窗；按文件名前缀（sun-/moon-/star-/ext-/cal-/其它）分类采集包。 |
+| `FieldSessionController.State.aimGpsOn / aimGpsUsable / aimGpsReady / aimGpsStatus`；`FieldSessionController.updateAim` | 对准辅助实时 GPS 状态与文本（系统 provider 开/关 + 定位权限 + 可信 GPS/GNSS 实时定位），500 ms 更新；仅 `bestTrustedLive(120s)` 用于高度/方位，关闭 GPS 时不用旧定位。 |
 
 ---
 

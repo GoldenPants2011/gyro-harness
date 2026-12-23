@@ -9262,3 +9262,18 @@ star5615: A 1.598 / B 1.665 / C 1.841   ← 唯一 C 更差的包
 - Release 资产：`gyroharness-1.64.0-release.apk`（release id `495109568`，asset id `929962127`；60,303,267 B；v2 签名，证书 SHA-256 `D2:F7:...:AA:E7` 与 keystore 一致；APK SHA-256 `7ACEFECA45F02AF8A291CDCB33498E58224568A70F1FB2CB730035CA31059763`；GitHub API 返回 digest `sha256:7acefeca45f02af8a291cdcb33498e58224568a70f1fb2cb730035ca31059763`，state=uploaded）。下载：<https://github.com/GoldenPants2011/gyro-harness/releases/download/v1.64.0/gyroharness-1.64.0-release.apk>。
 - 发布前再次确认：`tools/privacy_audit.py` 公共范围 0 findings；`git ls-files` 无 docs/field-inbox/keystore；release APK dex/资源未发现采集坐标/个人用户名/设备标识/token；默认测试 89 suites / 235 tests / 1 skipped / 0 failures。
 - 备注：release 签名与 debug 不同，安装 release 前需卸载旧 debug 版本（备份本地采集包/设置）；keystore/密码位于项目外并需离线备份。
+
+## 294. 星图页：全屏采集包/解算、数据包类型多选筛选、实时 GPS 对准辅助（本地 1.64.1；暂不推送，2026-12-24）
+
+- 版本：**1.64.1 / versionCode 149**（仅本地修改；未 git push、未更新 GitHub Release；远端仍为已发布 1.64.0 的 `1822dd5`）。
+- **采集包与解算 → 全屏弹窗**：`StarFixDialogs.BundleSheet` 改为 `DialogProperties(usePlatformDefaultWidth=false, decorFitsSystemWindows=false)` 的 `Dialog`，`fillMaxSize()+background(AppBg)+statusBarsPadding()+navigationBarsPadding()`，列表 `weight(1f)` 可滚动、底部全宽「解算选中/联解选中」；支持多选勾选 ✓、清空已选、校时/刷新/导出报告；修复此前弹层高度≤560dp/列表仅300dp。
+- **数据包类型筛选（并列图标、可多重勾选）**：移植上游 `ui/PackageTypeFilter.kt`（`PackageTypeOption`/`PACKAGE_TYPE_OPTIONS`/`PACKAGE_TYPE_KEYS`/`packageTypeLabel`/`PackageTypeFilterRow`）：星光 ★ / 太阳 ☀ / 月亮 ☾ / 外参 ⚙ / 标定 ▦ / 旧版 ○，每项带小方框多选标记 + 彩色边框/底色，横向并列 + 「全选」；默认全选。`BundleSheet` 内按 `SessionJointAnalyzer.kindOf(file)` 过滤列表，标题显示 `筛选后/全部 个 · 已选 n（筛选外 k）`；全部取消时提示至少选一种；`会话` 页（`SessionsScreen`）也接入同一筛选行（`filteredFiles`、计数、空态提示）。
+- **对准辅助实时跟随系统 GPS**：
+  * `FieldSessionController.State` 新增 `aimGpsOn / aimGpsUsable / aimGpsReady / aimGpsStatus`；`updateAim` 每次重新读取 `gnssRecorder.providerEnabled`、定位权限与 `bestTrustedLive(120_000L)`（仅可信 GPS/GNSS 实时定位，不含 network/last-known/旧 fix）；aim 刷新周期 2 s → **500 ms**。
+  * 状态：`系统 GPS：已关闭（或不可用）`（红色，暂停高度/方位参考）→ `系统 GPS：已开启 · 定位权限未授予（不可用）` → `系统 GPS：已开启 · 等待卫星定位…`（橙色，仍给出不依赖 GPS 的天体相互角距）→ `系统 GPS：已开启 · 实时定位（±X m）`（绿色，给出相互角距 + 天体高度/方位参考）。GPS 关闭时不再用 120–180 s 内旧 fix 继续显示方位；`aimNote` 不再输出精确经纬度。
+  * UI：`StarFixScreen` 对准辅助区与 `FieldScreen` 完整采集页对准辅助均按上述状态渲染（GPS 不可用时不显示 pairs/bodies；开启时显示）。真机实测：关闭→开启 1–2 s 内变「已开启·等待卫星定位…」并显示互角距；关闭后 1.2 s 内变回「已关闭（或不可用）」。室内等待 10 s 未获得卫星定位，未在真机看到「实时定位」路径（代码沿用原高度/方位计算；仅 GPS 可信定位入 `fix`）。
+  * 真机截图（本地 docs，不入库）：`docs/v175_star.png`（默认展开+GPS关闭）、`docs/v175_bundle_fullscreen.png`、`docs/v175_bundle_filter_multi.png`（太阳/外参取消后 12/27）、`docs/v175_bundle_selected.png`（已选1/勾选✓/全宽按钮）、`docs/v175_gps_on_wait.png`、`docs/v175_gps_off_again.png`、`docs/v175_field_gps_off.png`、`docs/v175_star_scrolled.png`（放大的折叠图标）。
+- **站点与对准默认展开 + 折叠图标加大**：`StarFixScreen` 的 `SectionCard("站点与对准", defaultExpanded = true)`；`Kit.kt` `SectionCard` 折叠箭头由 `"▾" 11.sp / 12.dp` 加大为 `14.sp / 20.dp Box`（原地旋转，适用于全部可折叠卡）。
+- **真机验证**：`assembleDebug` → `gyroharness-1.64.1-debug.apk`（70,672,118 B），`adb install -r` 成功（versionCode 149/1.64.1）；全屏弹窗盖住底部导航、类型筛选多选/全选有效、勾选1包点「解算选中」执行到既有解算错误（旧包 TOO_FEW_STARS，非崩溃；全屏弹窗可正常返回）。系统定位实验后已恢复为测试前状态（关闭）。
+- **回归**：默认 `:app:testDebugUnitTest` → **89 suites / 235 tests / 1 skipped / 0 failures**（约 65 s）；`tools/privacy_audit.py` 公共范围 **314 files / 0 findings**；`tools/build_function_index.py` → 主工程 1363 声明（+3） / 测试 459；README/GLOSSARY/GLOSSARY_SYMBOLS/FUNCTION_INDEX 已同步（README 顶部标 1.64.1 本地版、GitHub 已发 1.64.0）。
+- 仅本地提交，**未 push、未动 release tag/资产**。

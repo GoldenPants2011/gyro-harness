@@ -190,6 +190,12 @@ class FieldSessionController(private val context: Context) {
     val aimPairs: List<String> = emptyList(),
     /** 对准辅助状态（有/无 GNSS、是否需要手动位置等）。 */
     val aimNote: String = "",
+    /** 对准辅助实时跟随的系统 GPS 状态：provider 开/关、权限+定位可用、是否已有可信卫星定位。 */
+    val aimGpsOn: Boolean = false,
+    val aimGpsUsable: Boolean = false,
+    val aimGpsReady: Boolean = false,
+    /** 对准辅助显示用状态行，例如「系统 GPS：已关闭（或不可用）」。 */
+    val aimGpsStatus: String = "",
     // ---- 水镜辅助（预测直射像/反射像位置 + 托盘距离）----
     val mirrorEnabled: Boolean = false,
     val mirrorHeightM: Double = 0.4,
@@ -260,7 +266,8 @@ class FieldSessionController(private val context: Context) {
         aimJob = scope.launch {
             while (isActive) {
                 runCatching { updateAim(ca) }
-                delay(2_000)
+                // 500 ms 刷新：系统 GPS 开关/权限/定位状态变化后尽快反映到对准辅助。
+                delay(500)
             }
         }
     }
@@ -291,7 +298,12 @@ class FieldSessionController(private val context: Context) {
         val pitch = ca.cameraPitchDeg
         val bodies = ArrayList<String>()
         val pairs = ArrayList<String>()
-        val fix = runCatching { gnssRecorder.bestLive() }.getOrNull()
+        val providerOn = runCatching { gnssRecorder.providerEnabled }.getOrDefault(false)
+        val permOk = runCatching { gnssRecorder.permission != GnssRecorder.Permission.NONE }.getOrDefault(false)
+        val gpsUsable = providerOn && permOk
+        // 对准辅助只用本次会话的可信 GPS/GNSS 实时定位（网络/最后已知不算）；系统 GPS 关闭或无权限时立即当作无定位，
+        // 不拿 120–180 s 内的旧 fix 继续显示方位参考。
+        val fix = if (gpsUsable) runCatching { gnssRecorder.bestTrustedLive(120_000L) }.getOrNull() else null
         val now = System.currentTimeMillis()
         val gast = SkyContext.at(now).gast
         data class Body(val name: String, val alt: Double, val az: Double, val ra: Double, val dec: Double)
@@ -369,12 +381,19 @@ class FieldSessionController(private val context: Context) {
                 ))
             }
         }
-        val aimNote = if (fix == null) {
-            "无 GNSS：无法计算高度/方位/地平线，以下只显示天体相互角距与视场关系（月亮视差约 1°）"
-        } else {
-            "GNSS 定位：%.5f, %.5f（±%.0f m），高度/方位可用".format(
-                fix.lat, fix.lon, runCatching { fix.accuracyM }.getOrDefault(Double.NaN),
+        val gpsStatus = when {
+            !providerOn -> "系统 GPS：已关闭（或不可用）"
+            !permOk -> "系统 GPS：已开启 · 定位权限未授予（不可用）"
+            fix == null -> "系统 GPS：已开启 · 等待卫星定位…"
+            else -> "系统 GPS：已开启 · 实时定位（±%.0f m）".format(
+                runCatching { fix.accuracyM }.getOrDefault(Double.NaN),
             )
+        }
+        val aimNote = when {
+            !providerOn -> "高度/方位参考暂停；打开系统 GPS 后自动恢复。"
+            !permOk -> "高度/方位参考暂停；请授予定位权限（精确/大致均可）后自动恢复。"
+            fix == null -> "等待卫星定位… 先给出不依赖 GPS 的天体相互角距。"
+            else -> "给出天体相互角距，以及高度/方位参考。"
         }
         var mirrorInfo = ""
         var mirrorMarks: List<PreviewMark> = emptyList()
@@ -392,6 +411,10 @@ class FieldSessionController(private val context: Context) {
             aimBodies = bodies,
             aimPairs = pairs,
             aimNote = aimNote,
+            aimGpsOn = providerOn,
+            aimGpsUsable = gpsUsable,
+            aimGpsReady = fix != null,
+            aimGpsStatus = gpsStatus,
             mirrorEnabled = mirrorEnabled,
             mirrorHeightM = mirrorHeightM,
             mirrorInfo = mirrorInfo,
@@ -2090,7 +2113,6 @@ class FieldSessionController(private val context: Context) {
         scope.cancel()
     }
 }
-
 
 
 

@@ -1,6 +1,6 @@
 # 北辰星图（Gyro Harness）· 星图定北 / 盲对时 / 天文与 IMU 标定
 
-> 包名：**`com.dsh.gyroharness`** · 版本：**1.64.0（versionCode 148）** · minSdk 30 / targetSdk 37
+> 包名：**`com.dsh.gyroharness`** · 版本：**1.64.1（versionCode 149，本地修改版；GitHub 已发布 1.64.0/148）** · minSdk 30 / targetSdk 37
 > 入口：`com.dsh.starpos.harness.GyroHarnessActivity` · 开源许可：**GPL-3.0-or-later**（见 [LICENSE](LICENSE)）
 > 关键词：星图定北、盲对时、经纬度解算、电子罗盘、IMU 标定、DE440s、HYG 星表、离线评测
 
@@ -28,6 +28,7 @@
 - 支持**星图盲对时 + 真北**、**太阳法 / 月亮法**（盘心/亮部拟合与日月高度模型）；`SunFix/MoonFix` 在没有星解的日月帧上会回退 `FieldAnalyzer.gravityAt` 求天顶。
 - 固定内置 **NASA/JPL DE440s**（太阳/月亮/行星统一星历；32.7 MB，首次启动自动复制校验；缺失回退旧 Meeus/根数模型）；默认 **hybrid 星表**（HYG v4.1 自行传播到 J2026.5，按拍摄时刻继续传播），J2000/J2016；三套星表均内置。
 - 站点与对准：当前站点/常用站点（导入文本/JSON）、GNSS 参考对照（同一帧只换站点坐标）；NTP 对时；`utcExposureMidMs` 曝光中点修正 UTC；重力窗口锚定曝光中点+陀螺补偿。
+- **对准辅助实时跟随系统 GPS**：系统 GPS 关闭/无权限（不可用）时即时提示并暂停高度/方位参考；开启但尚未定位时给出不依赖 GPS 的天体相互角距；获得可信卫星实时定位后给出互角距与高度/方位参考。`站点与对准` 默认展开。
 - 「星图」页顶部状态条：**预检 / GNSS 真值 / 标定 / 天顶误差示意**。天顶误差示意是独立全屏 overlay，打开后底部主标签隐藏。
 
 ### 1.4 标定（设置 → 标定）
@@ -39,6 +40,7 @@
 - 当前 cam0 有 Android Camera2 硬件 `calibration` 内参（4096×3072：fx/fy/cx/cy，`LENS_DISTORTION` 为 0），历史验证其畸变对星光匹配影响很小；其它 cam 未验证。仅模组维修/更换、对焦异常或来源非 calibration 才需点阵重标。
 
 ### 1.5 诊断与数据
+- **采集包与解算** 按钮打开**全屏弹窗**：顶部提供星光/太阳/月亮/外参/标定/旧版并列图标类型筛选（可多重勾选、可全选），列表按类型过滤，多选后单包解算/联解；会话页同样带类型筛选。
 - **天顶误差示意**：真实星光包亮度图叠加 RA/Dec 网格、模型天顶、GNSS 真天顶、星对矢量天顶、最亮匹配星与放大误差矢量；支持翻帧/翻包、竖/横版、全屏连续旋转、PNG/CSV 导出；无 GNSS 真值时仅显示相对离散并明确标注非真误差。
 - **DiagLog**：每条日志即时 flush；`recent/recentText` 合并历史去重；可导出/分享诊断日志；采集包/会话管理、清理（保留 ZIP/回收站）与历史包解算。
 - **跨终端解算快照**：采集包记录当时外参/星垂/零偏/site/NTP/星表标签用于追溯；本机默认使用当前 active profile 解算。
@@ -52,7 +54,7 @@
 ```powershell
 . <你的工具链>/env.ps1               # 激活 JDK21 / Android SDK / Gradle（按本机安装位置调整）
 cd gyro-harness
-.\gradlew.bat :app:assembleDebug    # -> app/build/outputs/apk/debug/gyroharness-1.64.0-debug.apk
+.\gradlew.bat :app:assembleDebug    # -> app/build/outputs/apk/debug/gyroharness-1.64.1-debug.apk
 .\gradlew.bat :app:testDebugUnitTest
 ```
 
@@ -74,7 +76,7 @@ storeType=PKCS12
 
 ```powershell
 .\gradlew.bat :app:assembleRelease
-# -> app/build/outputs/apk/release/gyroharness-1.64.0-release.apk
+# -> app/build/outputs/apk/release/gyroharness-1.64.1-release.apk
 ```
 
 - 当前开发密钥：**RSA 4096**，`SHA384withRSA`，别名 `gyroharness-release`，有效期 **10000 天**（2026-12-24 → 2054-05-11），证书 SHA-256：`D2:F7:52:90:41:68:38:D4:F0:2F:CF:AF:5B:95:FF:1F:E8:D4:24:F2:F5:DB:EF:4E:96:41:62:F7:FE:29:AA:E7`。**keystore 与密码同样要在项目外备份；丢失将无法更新已发布应用。**

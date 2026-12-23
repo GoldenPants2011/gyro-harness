@@ -1032,57 +1032,57 @@
 | 70 | class | `Spec` | `data class Spec(` |
 | 95 | class | `Quality` | `data class Quality(` |
 | 105 | class | `State` | `data class State(` |
-| 229 | fun | `setCameraId` | `fun setCameraId(id: String?) {` |
-| 242 | fun | `setMirrorAssist` | `fun setMirrorAssist(enabled: Boolean, heightM: Double) {` |
-| 255 | fun | `startAimMonitor` | `private fun startAimMonitor() {` |
-| 269 | fun | `cameraDiagonalFovDeg` | `private fun cameraDiagonalFovDeg(): Double? {` |
-| 289 | fun | `updateAim` | `private fun updateAim(ca: CompassAim) {` |
-| 297 | class | `Body` | `data class Body(val name: String, val alt: Double, val az: Double, val ra: Double, val dec: Double)` |
-| 299 | fun | `addBody` | `fun addBody(name: String, e: Moon.Ephemeris) {` |
-| 314 | fun | `sepDeg` | `fun sepDeg(a: Body, b: Body): Double {` |
-| 316 | fun | `vec` | `fun vec(x: Body): DoubleArray {` |
-| 407 | fun | `computeMirrorMarks` | `private fun computeMirrorMarks(` |
-| 418 | class | `B` | `data class B(val name: String, val alt: Double, val az: Double, val radiusRad: Double)` |
-| 434 | fun | `addMark` | `fun addMark(altDeg: Double, label: String) {` |
-| 458 | fun | `triggerCalibrationFrame` | `fun triggerCalibrationFrame() {` |
-| 467 | fun | `updateCalibrationExposure` | `fun updateCalibrationExposure(exposureNs: Long, iso: Int) {` |
-| 483 | fun | `enterCalibPreview` | `fun enterCalibPreview() {` |
-| 507 | fun | `restoreCalibPreview` | `fun restoreCalibPreview() {` |
-| 537 | fun | `updateNote` | `fun updateNote(note: String) {` |
-| 545 | fun | `startGnssMonitor` | `private fun startGnssMonitor() {` |
-| 594 | fun | `openPreview` | `fun openPreview(textureView: TextureView?) {` |
-| 680 | fun | `onScreenResumed` | `fun onScreenResumed(textureView: TextureView?) {` |
-| 712 | fun | `setTunables` | `fun setTunables(` |
-| 758 | fun | `saveTunePrefs` | `private fun saveTunePrefs() {` |
-| 772 | fun | `applySavedTune` | `private fun applySavedTune(cam: StarCamera) {` |
-| 792 | fun | `setPreviewZoom` | `fun setPreviewZoom(z: Int) {` |
-| 801 | fun | `setPreviewMode` | `fun setPreviewMode(mode: Int, exposureNs: Long, iso: Int) {` |
-| 831 | fun | `setManualModeExposure` | `fun setManualModeExposure(exposureNs: Long, iso: Int) {` |
-| 866 | fun | `setAutoExposure` | `fun setAutoExposure() {` |
-| 874 | fun | `previewParamsFor` | `fun previewParamsFor(mode: Int): Pair<Long, Int> = when (mode) {` |
-| 884 | fun | `savePreviewPrefs` | `private fun savePreviewPrefs() {` |
-| 900 | fun | `loadPreviewPrefs` | `private fun loadPreviewPrefs() {` |
-| 923 | fun | `moonGuidance` | `private fun moonGuidance(detected: Int): String {` |
-| 944 | fun | `startStarProbe` | `private fun startStarProbe() {` |
-| 1198 | class | `Track` | `private class Track(var nx: Float, var ny: Float, val id: Int, var peak: Float, var hits: Int, var misses: Int)` |
-| 1224 | fun | `waitUntilStable` | `private suspend fun waitUntilStable(timeoutMs: Long = 20_000, needMs: Long = 800): Boolean {` |
-| 1243 | fun | `startShakeMonitor` | `private fun startShakeMonitor() {` |
-| 1259 | fun | `updatePreviewParams` | `fun updatePreviewParams(exposureNs: Long, iso: Int) {` |
-| 1268 | fun | `onPreviewSurface` | `fun onPreviewSurface(textureView: TextureView?) {` |
-| 1273 | fun | `refreshPreflight` | `fun refreshPreflight(clock: ClockStatus?) {` |
-| 1322 | fun | `imuShake` | `private fun imuShake(rows: List<ImuRow>, meta: FrameMeta): com.dsh.starpos.field.ImuShake.Info? {` |
-| 1328 | fun | `startCapture` | `fun startCapture(textureView: TextureView?, spec: Spec, clock: ClockStatus?) {` |
-| 1924 | fun | `cancelCapture` | `fun cancelCapture() {` |
-| 1934 | fun | `luminanceStats` | `private fun luminanceStats(lum: FloatArray): Pair<Double, Double>? {` |
-| 1954 | fun | `buildSyntheticBundle` | `fun buildSyntheticBundle(): File? {` |
-| 1985 | fun | `deviceInfo` | `private fun deviceInfo(): Map<String, Any?> = linkedMapOf(` |
-| 1995 | fun | `clearCalibrationResult` | `fun clearCalibrationResult() {` |
-| 2004 | fun | `writeExtrinsicBothDirs` | `private fun writeExtrinsicBothDirs(cfg: com.dsh.starpos.field.ExtrinsicConfig) {` |
-| 2013 | fun | `confirmPendingExtrinsic` | `fun confirmPendingExtrinsic(): Boolean {` |
-| 2037 | fun | `cancelPendingExtrinsic` | `fun cancelPendingExtrinsic() {` |
-| 2047 | fun | `debugCalibrationFailure` | `fun debugCalibrationFailure() {` |
-| 2063 | fun | `closePreview` | `fun closePreview() {` |
-| 2078 | fun | `close` | `fun close() {` |
+| 235 | fun | `setCameraId` | `fun setCameraId(id: String?) {` |
+| 248 | fun | `setMirrorAssist` | `fun setMirrorAssist(enabled: Boolean, heightM: Double) {` |
+| 261 | fun | `startAimMonitor` | `private fun startAimMonitor() {` |
+| 276 | fun | `cameraDiagonalFovDeg` | `private fun cameraDiagonalFovDeg(): Double? {` |
+| 296 | fun | `updateAim` | `private fun updateAim(ca: CompassAim) {` |
+| 309 | class | `Body` | `data class Body(val name: String, val alt: Double, val az: Double, val ra: Double, val dec: Double)` |
+| 311 | fun | `addBody` | `fun addBody(name: String, e: Moon.Ephemeris) {` |
+| 326 | fun | `sepDeg` | `fun sepDeg(a: Body, b: Body): Double {` |
+| 328 | fun | `vec` | `fun vec(x: Body): DoubleArray {` |
+| 430 | fun | `computeMirrorMarks` | `private fun computeMirrorMarks(` |
+| 441 | class | `B` | `data class B(val name: String, val alt: Double, val az: Double, val radiusRad: Double)` |
+| 457 | fun | `addMark` | `fun addMark(altDeg: Double, label: String) {` |
+| 481 | fun | `triggerCalibrationFrame` | `fun triggerCalibrationFrame() {` |
+| 490 | fun | `updateCalibrationExposure` | `fun updateCalibrationExposure(exposureNs: Long, iso: Int) {` |
+| 506 | fun | `enterCalibPreview` | `fun enterCalibPreview() {` |
+| 530 | fun | `restoreCalibPreview` | `fun restoreCalibPreview() {` |
+| 560 | fun | `updateNote` | `fun updateNote(note: String) {` |
+| 568 | fun | `startGnssMonitor` | `private fun startGnssMonitor() {` |
+| 617 | fun | `openPreview` | `fun openPreview(textureView: TextureView?) {` |
+| 703 | fun | `onScreenResumed` | `fun onScreenResumed(textureView: TextureView?) {` |
+| 735 | fun | `setTunables` | `fun setTunables(` |
+| 781 | fun | `saveTunePrefs` | `private fun saveTunePrefs() {` |
+| 795 | fun | `applySavedTune` | `private fun applySavedTune(cam: StarCamera) {` |
+| 815 | fun | `setPreviewZoom` | `fun setPreviewZoom(z: Int) {` |
+| 824 | fun | `setPreviewMode` | `fun setPreviewMode(mode: Int, exposureNs: Long, iso: Int) {` |
+| 854 | fun | `setManualModeExposure` | `fun setManualModeExposure(exposureNs: Long, iso: Int) {` |
+| 889 | fun | `setAutoExposure` | `fun setAutoExposure() {` |
+| 897 | fun | `previewParamsFor` | `fun previewParamsFor(mode: Int): Pair<Long, Int> = when (mode) {` |
+| 907 | fun | `savePreviewPrefs` | `private fun savePreviewPrefs() {` |
+| 923 | fun | `loadPreviewPrefs` | `private fun loadPreviewPrefs() {` |
+| 946 | fun | `moonGuidance` | `private fun moonGuidance(detected: Int): String {` |
+| 967 | fun | `startStarProbe` | `private fun startStarProbe() {` |
+| 1221 | class | `Track` | `private class Track(var nx: Float, var ny: Float, val id: Int, var peak: Float, var hits: Int, var misses: Int)` |
+| 1247 | fun | `waitUntilStable` | `private suspend fun waitUntilStable(timeoutMs: Long = 20_000, needMs: Long = 800): Boolean {` |
+| 1266 | fun | `startShakeMonitor` | `private fun startShakeMonitor() {` |
+| 1282 | fun | `updatePreviewParams` | `fun updatePreviewParams(exposureNs: Long, iso: Int) {` |
+| 1291 | fun | `onPreviewSurface` | `fun onPreviewSurface(textureView: TextureView?) {` |
+| 1296 | fun | `refreshPreflight` | `fun refreshPreflight(clock: ClockStatus?) {` |
+| 1345 | fun | `imuShake` | `private fun imuShake(rows: List<ImuRow>, meta: FrameMeta): com.dsh.starpos.field.ImuShake.Info? {` |
+| 1351 | fun | `startCapture` | `fun startCapture(textureView: TextureView?, spec: Spec, clock: ClockStatus?) {` |
+| 1947 | fun | `cancelCapture` | `fun cancelCapture() {` |
+| 1957 | fun | `luminanceStats` | `private fun luminanceStats(lum: FloatArray): Pair<Double, Double>? {` |
+| 1977 | fun | `buildSyntheticBundle` | `fun buildSyntheticBundle(): File? {` |
+| 2008 | fun | `deviceInfo` | `private fun deviceInfo(): Map<String, Any?> = linkedMapOf(` |
+| 2018 | fun | `clearCalibrationResult` | `fun clearCalibrationResult() {` |
+| 2027 | fun | `writeExtrinsicBothDirs` | `private fun writeExtrinsicBothDirs(cfg: com.dsh.starpos.field.ExtrinsicConfig) {` |
+| 2036 | fun | `confirmPendingExtrinsic` | `fun confirmPendingExtrinsic(): Boolean {` |
+| 2060 | fun | `cancelPendingExtrinsic` | `fun cancelPendingExtrinsic() {` |
+| 2070 | fun | `debugCalibrationFailure` | `fun debugCalibrationFailure() {` |
+| 2086 | fun | `closePreview` | `fun closePreview() {` |
+| 2101 | fun | `close` | `fun close() {` |
 
 ### `android/GnssRecorder.kt`
 
@@ -1307,24 +1307,24 @@
 
 | 行 | 类型 | 名称 | 声明 |
 |---:|---|---|---|
-| 71 | fun | `FieldScreen` | `fun FieldScreen(` |
-| 117 | fun | `isoUpperFromState` | `fun isoUpperFromState(): Int? = Regex("(\\d+)\\s*$").find(state.isoRange)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }` |
-| 118 | fun | `extrCalibIso` | `fun extrCalibIso(): Int = isoUpperFromState() ?: 3200` |
-| 119 | fun | `enterExtrinsicCalibUi` | `fun enterExtrinsicCalibUi() {` |
-| 127 | fun | `enterIntrinsicCalibUi` | `fun enterIntrinsicCalibUi() {` |
-| 133 | fun | `enterNonStarCalibUi` | `fun enterNonStarCalibUi(expNs: Long, isoVal: Int) {` |
-| 612 | fun | `onSurfaceTextureAvailable` | `override fun onSurfaceTextureAvailable(st: android.graphics.SurfaceTexture, w: Int, h: Int) {` |
-| 617 | fun | `onSurfaceTextureSizeChanged` | `override fun onSurfaceTextureSizeChanged(st: android.graphics.SurfaceTexture, w: Int, h: Int) = Unit` |
-| 618 | fun | `onSurfaceTextureUpdated` | `override fun onSurfaceTextureUpdated(st: android.graphics.SurfaceTexture) {` |
-| 624 | fun | `onSurfaceTextureDestroyed` | `override fun onSurfaceTextureDestroyed(st: android.graphics.SurfaceTexture): Boolean {` |
-| 648 | fun | `rotNorm` | `fun rotNorm(nx: Float, ny: Float): Pair<Float, Float> = when (state.previewRotationDeg) {` |
-| 1627 | fun | `fieldPermissionsGranted` | `private fun fieldPermissionsGranted(context: Context): Boolean {` |
-| 1628 | fun | `ok` | `fun ok(p: String) = androidx.core.content.ContextCompat.checkSelfPermission(context, p) ==` |
-| 1634 | fun | `openAppSettings` | `private fun openAppSettings(context: Context) {` |
-| 1642 | fun | `copyTo` | `private fun copyTo(context: Context, file: java.io.File, uri: Uri): Boolean = runCatching {` |
-| 1650 | fun | `PreviewTuningDialog` | `internal fun PreviewTuningDialog(` |
-| 1746 | fun | `CalibEntry` | `private fun CalibEntry(title: String, desc: String, action: String, onClick: () -> Unit) {` |
-| 1762 | fun | `exportCalibrationPattern` | `private fun exportCalibrationPattern(context: Context, name: String) {` |
+| 72 | fun | `FieldScreen` | `fun FieldScreen(` |
+| 118 | fun | `isoUpperFromState` | `fun isoUpperFromState(): Int? = Regex("(\\d+)\\s*$").find(state.isoRange)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }` |
+| 119 | fun | `extrCalibIso` | `fun extrCalibIso(): Int = isoUpperFromState() ?: 3200` |
+| 120 | fun | `enterExtrinsicCalibUi` | `fun enterExtrinsicCalibUi() {` |
+| 128 | fun | `enterIntrinsicCalibUi` | `fun enterIntrinsicCalibUi() {` |
+| 134 | fun | `enterNonStarCalibUi` | `fun enterNonStarCalibUi(expNs: Long, isoVal: Int) {` |
+| 635 | fun | `onSurfaceTextureAvailable` | `override fun onSurfaceTextureAvailable(st: android.graphics.SurfaceTexture, w: Int, h: Int) {` |
+| 640 | fun | `onSurfaceTextureSizeChanged` | `override fun onSurfaceTextureSizeChanged(st: android.graphics.SurfaceTexture, w: Int, h: Int) = Unit` |
+| 641 | fun | `onSurfaceTextureUpdated` | `override fun onSurfaceTextureUpdated(st: android.graphics.SurfaceTexture) {` |
+| 647 | fun | `onSurfaceTextureDestroyed` | `override fun onSurfaceTextureDestroyed(st: android.graphics.SurfaceTexture): Boolean {` |
+| 671 | fun | `rotNorm` | `fun rotNorm(nx: Float, ny: Float): Pair<Float, Float> = when (state.previewRotationDeg) {` |
+| 1650 | fun | `fieldPermissionsGranted` | `private fun fieldPermissionsGranted(context: Context): Boolean {` |
+| 1651 | fun | `ok` | `fun ok(p: String) = androidx.core.content.ContextCompat.checkSelfPermission(context, p) ==` |
+| 1657 | fun | `openAppSettings` | `private fun openAppSettings(context: Context) {` |
+| 1665 | fun | `copyTo` | `private fun copyTo(context: Context, file: java.io.File, uri: Uri): Boolean = runCatching {` |
+| 1673 | fun | `PreviewTuningDialog` | `internal fun PreviewTuningDialog(` |
+| 1769 | fun | `CalibEntry` | `private fun CalibEntry(title: String, desc: String, action: String, onClick: () -> Unit) {` |
+| 1785 | fun | `exportCalibrationPattern` | `private fun exportCalibrationPattern(context: Context, name: String) {` |
 
 ### `ui/HarnessScreen.kt`
 
@@ -1394,10 +1394,10 @@
 
 | 行 | 类型 | 名称 | 声明 |
 |---:|---|---|---|
-| 40 | fun | `SectionCard` | `fun SectionCard(` |
-| 109 | fun | `BottomNavBar` | `fun BottomNavBar(current: Int, onSelect: (Int) -> Unit) {` |
-| 149 | fun | `CompassDial` | `fun CompassDial(northScreenDeg: Double, accent: Color, modifier: Modifier = Modifier) {` |
-| 199 | fun | `AppLogo` | `fun AppLogo(size: androidx.compose.ui.unit.Dp = 64.dp) {` |
+| 42 | fun | `SectionCard` | `fun SectionCard(` |
+| 115 | fun | `BottomNavBar` | `fun BottomNavBar(current: Int, onSelect: (Int) -> Unit) {` |
+| 155 | fun | `CompassDial` | `fun CompassDial(northScreenDeg: Double, accent: Color, modifier: Modifier = Modifier) {` |
+| 205 | fun | `AppLogo` | `fun AppLogo(size: androidx.compose.ui.unit.Dp = 64.dp) {` |
 
 ### `ui/LogBrowserScreen.kt`
 
@@ -1424,6 +1424,14 @@
 | 419 | fun | `InstructionCard` | `private fun InstructionCard(snap: GyroNorthSession.Snapshot, p: GyroNorthSession.Params) {` |
 | 441 | fun | `ChecksCard` | `private fun ChecksCard(snap: GyroNorthSession.Snapshot) {` |
 | 519 | fun | `NorthHint` | `private fun NorthHint(head: String, body: String) {` |
+
+### `ui/PackageTypeFilter.kt`
+
+| 行 | 类型 | 名称 | 声明 |
+|---:|---|---|---|
+| 32 | class | `PackageTypeOption` | `data class PackageTypeOption(val key: String, val glyph: String, val label: String, val color: Color)` |
+| 45 | fun | `packageTypeLabel` | `fun packageTypeLabel(kind: String): String = PACKAGE_TYPE_OPTIONS.firstOrNull { it.key == kind }?.label ?: kind` |
+| 48 | fun | `PackageTypeFilterRow` | `fun PackageTypeFilterRow(` |
 
 ### `ui/PlumbCalibrationScreen.kt`
 
@@ -1482,13 +1490,13 @@
 
 | 行 | 类型 | 名称 | 声明 |
 |---:|---|---|---|
-| 38 | fun | `SessionsScreen` | `fun SessionsScreen(onOpenResults: () -> Unit = {}, onOpenCleanup: () -> Unit = {}) {` |
-| 182 | fun | `listSessions` | `internal fun listSessions(root: File): List<File> =` |
-| 188 | fun | `SessionRow` | `private fun SessionRow(file: File, onDetail: () -> Unit, onShare: () -> Unit, onExport: () -> Unit, onRename: () -> Unit) {` |
-| 246 | fun | `SessionDetailDialog` | `private fun SessionDetailDialog(file: File, onClose: () -> Unit, onShare: () -> Unit, onExport: () -> Unit) {` |
-| 286 | fun | `formatUtc` | `private fun formatUtc(ms: Long): String =` |
-| 289 | fun | `shareZip` | `private fun shareZip(context: Context, file: File) {` |
-| 306 | fun | `exportZipToDownloads` | `private fun exportZipToDownloads(context: Context, file: File) {` |
+| 39 | fun | `SessionsScreen` | `fun SessionsScreen(onOpenResults: () -> Unit = {}, onOpenCleanup: () -> Unit = {}) {` |
+| 200 | fun | `listSessions` | `internal fun listSessions(root: File): List<File> =` |
+| 206 | fun | `SessionRow` | `private fun SessionRow(file: File, onDetail: () -> Unit, onShare: () -> Unit, onExport: () -> Unit, onRename: () -> Unit) {` |
+| 264 | fun | `SessionDetailDialog` | `private fun SessionDetailDialog(file: File, onClose: () -> Unit, onShare: () -> Unit, onExport: () -> Unit) {` |
+| 304 | fun | `formatUtc` | `private fun formatUtc(ms: Long): String =` |
+| 307 | fun | `shareZip` | `private fun shareZip(context: Context, file: File) {` |
+| 324 | fun | `exportZipToDownloads` | `private fun exportZipToDownloads(context: Context, file: File) {` |
 
 ### `ui/SettingsHubScreen.kt`
 
@@ -1514,33 +1522,33 @@
 
 | 行 | 类型 | 名称 | 声明 |
 |---:|---|---|---|
-| 52 | fun | `StatusChip` | `internal fun StatusChip(label: String, ok: Boolean, onClick: () -> Unit) {` |
-| 76 | fun | `NorthDial` | `internal fun NorthDial(needleDeg: Double, tiltDeg: Double, magNorthDeg: Double) {` |
-| 148 | fun | `InfoDialog` | `private fun InfoDialog(title: String, onClose: () -> Unit, content: @Composable () -> Unit) {` |
-| 174 | fun | `PreflightDialog` | `internal fun PreflightDialog(state: FieldSessionController.State, onClose: () -> Unit) {` |
-| 226 | fun | `GnssDialog` | `internal fun GnssDialog(state: FieldSessionController.State, onUseLocation: () -> Unit, onClose: () -> Unit) {` |
-| 253 | fun | `CalibDialog` | `internal fun CalibDialog(` |
-| 278 | fun | `SunConfirmDialog` | `internal fun SunConfirmDialog(onConfirm: () -> Unit, onClose: () -> Unit) {` |
-| 323 | fun | `BundleSheet` | `internal fun BundleSheet(` |
-| 463 | fun | `StationDialog` | `internal fun StationDialog(` |
-| 540 | fun | `darkField` | `private fun darkField() = androidx.compose.material3.TextFieldDefaults.colors(` |
-| 551 | fun | `StarPreviewTuningDialog` | `internal fun StarPreviewTuningDialog(` |
-| 584 | fun | `SiteAddDialog` | `internal fun SiteAddDialog(` |
+| 56 | fun | `StatusChip` | `internal fun StatusChip(label: String, ok: Boolean, onClick: () -> Unit) {` |
+| 80 | fun | `NorthDial` | `internal fun NorthDial(needleDeg: Double, tiltDeg: Double, magNorthDeg: Double) {` |
+| 152 | fun | `InfoDialog` | `private fun InfoDialog(title: String, onClose: () -> Unit, content: @Composable () -> Unit) {` |
+| 178 | fun | `PreflightDialog` | `internal fun PreflightDialog(state: FieldSessionController.State, onClose: () -> Unit) {` |
+| 230 | fun | `GnssDialog` | `internal fun GnssDialog(state: FieldSessionController.State, onUseLocation: () -> Unit, onClose: () -> Unit) {` |
+| 257 | fun | `CalibDialog` | `internal fun CalibDialog(` |
+| 282 | fun | `SunConfirmDialog` | `internal fun SunConfirmDialog(onConfirm: () -> Unit, onClose: () -> Unit) {` |
+| 327 | fun | `BundleSheet` | `internal fun BundleSheet(` |
+| 505 | fun | `StationDialog` | `internal fun StationDialog(` |
+| 582 | fun | `darkField` | `private fun darkField() = androidx.compose.material3.TextFieldDefaults.colors(` |
+| 593 | fun | `StarPreviewTuningDialog` | `internal fun StarPreviewTuningDialog(` |
+| 626 | fun | `SiteAddDialog` | `internal fun SiteAddDialog(` |
 
 ### `ui/StarFixScreen.kt`
 
 | 行 | 类型 | 名称 | 声明 |
 |---:|---|---|---|
 | 51 | fun | `StarFixScreen` | `fun StarFixScreen(` |
-| 434 | fun | `rotNorm` | `fun rotNorm(nx: Float, ny: Float): Pair<Float, Float> =` |
-| 956 | fun | `maxIsoOf` | `private fun maxIsoOf(s: FieldSessionController.State): Int {` |
-| 962 | fun | `maxExpMsOf` | `private fun maxExpMsOf(s: FieldSessionController.State): Double {` |
-| 974 | fun | `exposureLabel` | `private fun exposureLabel(ns: Long): String {` |
-| 987 | fun | `ChipRow` | `private fun ChipRow(` |
-| 1022 | fun | `ActionBtn` | `private fun ActionBtn(label: String, color: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {` |
-| 1040 | fun | `ActionBtnSm` | `private fun ActionBtnSm(label: String, color: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {` |
-| 1053 | fun | `SiteMiniBtn` | `private fun SiteMiniBtn(label: String, onClick: () -> Unit) {` |
-| 1065 | fun | `fmtUtcMinute` | `private fun fmtUtcMinute(ms: Long?): String =` |
+| 442 | fun | `rotNorm` | `fun rotNorm(nx: Float, ny: Float): Pair<Float, Float> =` |
+| 964 | fun | `maxIsoOf` | `private fun maxIsoOf(s: FieldSessionController.State): Int {` |
+| 970 | fun | `maxExpMsOf` | `private fun maxExpMsOf(s: FieldSessionController.State): Double {` |
+| 982 | fun | `exposureLabel` | `private fun exposureLabel(ns: Long): String {` |
+| 995 | fun | `ChipRow` | `private fun ChipRow(` |
+| 1030 | fun | `ActionBtn` | `private fun ActionBtn(label: String, color: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {` |
+| 1048 | fun | `ActionBtnSm` | `private fun ActionBtnSm(label: String, color: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {` |
+| 1061 | fun | `SiteMiniBtn` | `private fun SiteMiniBtn(label: String, onClick: () -> Unit) {` |
+| 1073 | fun | `fmtUtcMinute` | `private fun fmtUtcMinute(ms: Long?): String =` |
 
 ### `ui/Storage.kt`
 
@@ -1958,7 +1966,7 @@
 | 57 | fun | `scanFiles` | `fun scanFiles(` |
 | 115 | fun | `toObs` | `fun toObs(samples: List<Sample>): List<TwoBodyCalib.Obs> =` |
 
-主工程合计：**1360** 个声明（fun 1087 / 类型 273）。
+主工程合计：**1363** 个声明（fun 1089 / 类型 274）。
 
 ## 测试与离线工具附录（app/src/test/kotlin）
 
@@ -3107,4 +3115,4 @@
 | 16 | class | `ZenithFrameTest` | `class ZenithFrameTest {` |
 
 测试/离线工具附录合计：**459** 个声明（fun 287 / 类型 172）。
-全库合计：**1819** 个声明。
+全库合计：**1822** 个声明。

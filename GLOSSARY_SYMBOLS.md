@@ -146,57 +146,57 @@
 | 70 | class | `Spec` | — |
 | 95 | class | `Quality` | — |
 | 105 | class | `State` | — |
-| 229 | fun | `setCameraId` | 切换相机（如主摄 0 → 超广角 3 → 长焦 4）。 物理子相机能否直接 openCamera 取决于厂商；失败会走 openPreview 的错误提示。 |
-| 242 | fun | `setMirrorAssist` | 水镜辅助开关（相机高度 = 镜头到水面的竖直距离，米）。 |
-| 255 | fun | `startAimMonitor` | — |
-| 269 | fun | `cameraDiagonalFovDeg` | 当前预览的视场对角线（度）；拿不到内参/尺寸时返回 null。 |
-| 289 | fun | `updateAim` | 更新罗盘朝向 + 多天体候选。 2026-12-21 对齐 star-positioning 0.9.93/0.9.108：解耦 GNSS（无定位也给角距与视场关系）、 同框判断按当前相机视场对角线（不再固定 3–38°）；有定位时只把地平线以上的天体算作同框候选， 并用含月亮视差/折射的地平坐标算角距。 |
-| 297 | class | `Body` | — |
-| 299 | fun | `addBody` | — |
-| 314 | fun | `sepDeg` | 角距：有 GNSS 时用地平坐标（含月亮视差/折射，更准；月亮视差可达 ~1°）；无 GNSS 时退回赤经赤纬 |
-| 316 | fun | `vec` | — |
-| 407 | fun | `computeMirrorMarks` | 水镜预测：假设水面水平，直射像与反射像（高度取反）在当前相机姿态下的像素位置， 以及"镜头高 H 时，托盘应放在多远的水平距离 d = H / tan(h)"。 只用于粗对准（罗盘方位有 5–15° 误差、假设无滚转）。 |
-| 418 | class | `B` | — |
-| 434 | fun | `addMark` | — |
-| 458 | fun | `triggerCalibrationFrame` | UI 按钮"拍一帧"：手动标定时调用，拍第 k+1 帧。 |
-| 467 | fun | `updateCalibrationExposure` | 标定过程中用户改快门/ISO：写这里，采集循环下一帧起采用；0 = 沿用 Spec 预设。 |
-| 483 | fun | `enterCalibPreview` | 外参标定开始前调用：临时切到「找星」预览（对准星空用）。恢复用 [restoreCalibPreview]。 |
-| 507 | fun | `restoreCalibPreview` | 标定结束/取消后还原进入前的预览模式、自动曝光与跟随参数（不写 prefs，用户设置保持原样）。 |
-| 537 | fun | `updateNote` | — |
-| 545 | fun | `startGnssMonitor` | 预检阶段就开始监听 GNSS，UI 才能显示权限 / 卫星数 / 最近定位。 采集时复用同一个 recorder（`clearLive()` 保证真值只来自本次会话）。 |
-| 594 | fun | `openPreview` | 进入采集页就打开相机预览（不等用户点"开始采集"）。 之前只有点采集才 open()，且会话只建一次：TextureView 晚到就永远黑屏。 |
-| 680 | fun | `onScreenResumed` | 从后台/其他应用（如原生相机）回来时调用： - 相机被抢占过（device/session 失效）→ 关掉重开，并按退避重试（对方可能还占着相机）； - 相机仍可用 → 重装预览请求 + 重启找星探测。 |
-| 712 | fun | `setTunables` | 预览调参：把现场可调参数推到相机并回写到状态。 |
-| 758 | fun | `saveTunePrefs` | 调参持久化（重启后仍生效）。 |
-| 772 | fun | `applySavedTune` | 相机打开后应用已保存的调参。 |
-| 792 | fun | `setPreviewZoom` | 预览 ROI 放大：1/2/3/4 倍（只显示中心区域，星点更大更醒目）。 |
-| 801 | fun | `setPreviewMode` | 预览模式：0=自动，1=找星，2=跟随拍摄参数。 |
-| 831 | fun | `setManualModeExposure` | 固定模式（月亮/太阳/白天月亮）**手动指定**曝光/ISO：立即生效，并关掉自适应。 |
-| 866 | fun | `setAutoExposure` | 恢复自动曝光（自适应）。 |
-| 874 | fun | `previewParamsFor` | 该预览模式保存的（预览曝光 ns, ISO）：切换模式/重建相机/重启 App 都恢复上次选择。 |
-| 884 | fun | `savePreviewPrefs` | 预览参数持久化（2026-12-20）：模式/各模式曝光 ISO/自动曝光/放大，切页与重启后保持。 |
-| 900 | fun | `loadPreviewPrefs` | — |
-| 923 | fun | `moonGuidance` | 月亮模式提示：月亮高度/方位（需 GNSS 位置）+ 多历元采集提醒。 |
-| 944 | fun | `startStarProbe` | 找星模式：周期检测，更新识别框与增强预览。 |
-| 1198 | class | `Track` | — |
-| 1224 | fun | `waitUntilStable` | 等到"稳住"再返回：陀螺等级 0 连续保持 [needMs]。 标定采集用它替代固定间隔——手持晃动时不再盲拍。 |
-| 1243 | fun | `startShakeMonitor` | 实时稳定度：每 0.5 s 刷新一次，告诉用户"现在能不能拍"。 |
-| 1259 | fun | `updatePreviewParams` | 用户改曝光/ISO 时同步给预览（仅手动模式下生效）。 |
-| 1268 | fun | `onPreviewSurface` | TextureView 可用/销毁时由 UI 通知，用于补建预览会话。 |
-| 1273 | fun | `refreshPreflight` | — |
-| 1322 | fun | `imuShake` | — |
-| 1328 | fun | `startCapture` | 开始采集。会阻塞在 IO 协程里，逐帧更新 state。 |
-| 1924 | fun | `cancelCapture` | 采集过程中用户取消。 |
-| 1934 | fun | `luminanceStats` | 粗估亮度：返回 (平均, 99 分位)，抽样避免大图开销；空图返回 null。 |
-| 1954 | fun | `buildSyntheticBundle` | 生成一个合成采集包（无真机时验证"导出 → 分析"链路）。 |
-| 1985 | fun | `deviceInfo` | — |
-| 1995 | fun | `clearCalibrationResult` | 用户点掉"标定结果"弹窗后调用。 |
-| 2004 | fun | `writeExtrinsicBothDirs` | 写外参：外部私有目录 + 内部私有目录都写（统一优先级是外部优先， 只写内部会被旧的外部副本盖住——2026-12-14 修复）。 |
-| 2013 | fun | `confirmPendingExtrinsic` | 二次确认：强制写入待定的外参（跳过 3° 映射差门限）。 |
-| 2037 | fun | `cancelPendingExtrinsic` | 取消待写入的外参（保留现有外参）。 |
-| 2047 | fun | `debugCalibrationFailure` | 调试用：模拟一次"外参标定未通过"结果（只走 UI 流程，不拍照）。 |
-| 2063 | fun | `closePreview` | **只关预览/相机**，不取消协程作用域。 离开「星图」页时用这个：`close()` 会把 scope 取消掉，再回来就再也开不出预览 （表现为预览只有底色、没有画面）。 |
-| 2078 | fun | `close` | — |
+| 235 | fun | `setCameraId` | 切换相机（如主摄 0 → 超广角 3 → 长焦 4）。 物理子相机能否直接 openCamera 取决于厂商；失败会走 openPreview 的错误提示。 |
+| 248 | fun | `setMirrorAssist` | 水镜辅助开关（相机高度 = 镜头到水面的竖直距离，米）。 |
+| 261 | fun | `startAimMonitor` | — |
+| 276 | fun | `cameraDiagonalFovDeg` | 当前预览的视场对角线（度）；拿不到内参/尺寸时返回 null。 |
+| 296 | fun | `updateAim` | 更新罗盘朝向 + 多天体候选。 2026-12-21 对齐 star-positioning 0.9.93/0.9.108：解耦 GNSS（无定位也给角距与视场关系）、 同框判断按当前相机视场对角线（不再固定 3–38°）；有定位时只把地平线以上的天体算作同框候选， 并用含月亮视差/折射的地平坐标算角距。 |
+| 309 | class | `Body` | — |
+| 311 | fun | `addBody` | — |
+| 326 | fun | `sepDeg` | 角距：有 GNSS 时用地平坐标（含月亮视差/折射，更准；月亮视差可达 ~1°）；无 GNSS 时退回赤经赤纬 |
+| 328 | fun | `vec` | — |
+| 430 | fun | `computeMirrorMarks` | 水镜预测：假设水面水平，直射像与反射像（高度取反）在当前相机姿态下的像素位置， 以及"镜头高 H 时，托盘应放在多远的水平距离 d = H / tan(h)"。 只用于粗对准（罗盘方位有 5–15° 误差、假设无滚转）。 |
+| 441 | class | `B` | — |
+| 457 | fun | `addMark` | — |
+| 481 | fun | `triggerCalibrationFrame` | UI 按钮"拍一帧"：手动标定时调用，拍第 k+1 帧。 |
+| 490 | fun | `updateCalibrationExposure` | 标定过程中用户改快门/ISO：写这里，采集循环下一帧起采用；0 = 沿用 Spec 预设。 |
+| 506 | fun | `enterCalibPreview` | 外参标定开始前调用：临时切到「找星」预览（对准星空用）。恢复用 [restoreCalibPreview]。 |
+| 530 | fun | `restoreCalibPreview` | 标定结束/取消后还原进入前的预览模式、自动曝光与跟随参数（不写 prefs，用户设置保持原样）。 |
+| 560 | fun | `updateNote` | — |
+| 568 | fun | `startGnssMonitor` | 预检阶段就开始监听 GNSS，UI 才能显示权限 / 卫星数 / 最近定位。 采集时复用同一个 recorder（`clearLive()` 保证真值只来自本次会话）。 |
+| 617 | fun | `openPreview` | 进入采集页就打开相机预览（不等用户点"开始采集"）。 之前只有点采集才 open()，且会话只建一次：TextureView 晚到就永远黑屏。 |
+| 703 | fun | `onScreenResumed` | 从后台/其他应用（如原生相机）回来时调用： - 相机被抢占过（device/session 失效）→ 关掉重开，并按退避重试（对方可能还占着相机）； - 相机仍可用 → 重装预览请求 + 重启找星探测。 |
+| 735 | fun | `setTunables` | 预览调参：把现场可调参数推到相机并回写到状态。 |
+| 781 | fun | `saveTunePrefs` | 调参持久化（重启后仍生效）。 |
+| 795 | fun | `applySavedTune` | 相机打开后应用已保存的调参。 |
+| 815 | fun | `setPreviewZoom` | 预览 ROI 放大：1/2/3/4 倍（只显示中心区域，星点更大更醒目）。 |
+| 824 | fun | `setPreviewMode` | 预览模式：0=自动，1=找星，2=跟随拍摄参数。 |
+| 854 | fun | `setManualModeExposure` | 固定模式（月亮/太阳/白天月亮）**手动指定**曝光/ISO：立即生效，并关掉自适应。 |
+| 889 | fun | `setAutoExposure` | 恢复自动曝光（自适应）。 |
+| 897 | fun | `previewParamsFor` | 该预览模式保存的（预览曝光 ns, ISO）：切换模式/重建相机/重启 App 都恢复上次选择。 |
+| 907 | fun | `savePreviewPrefs` | 预览参数持久化（2026-12-20）：模式/各模式曝光 ISO/自动曝光/放大，切页与重启后保持。 |
+| 923 | fun | `loadPreviewPrefs` | — |
+| 946 | fun | `moonGuidance` | 月亮模式提示：月亮高度/方位（需 GNSS 位置）+ 多历元采集提醒。 |
+| 967 | fun | `startStarProbe` | 找星模式：周期检测，更新识别框与增强预览。 |
+| 1221 | class | `Track` | — |
+| 1247 | fun | `waitUntilStable` | 等到"稳住"再返回：陀螺等级 0 连续保持 [needMs]。 标定采集用它替代固定间隔——手持晃动时不再盲拍。 |
+| 1266 | fun | `startShakeMonitor` | 实时稳定度：每 0.5 s 刷新一次，告诉用户"现在能不能拍"。 |
+| 1282 | fun | `updatePreviewParams` | 用户改曝光/ISO 时同步给预览（仅手动模式下生效）。 |
+| 1291 | fun | `onPreviewSurface` | TextureView 可用/销毁时由 UI 通知，用于补建预览会话。 |
+| 1296 | fun | `refreshPreflight` | — |
+| 1345 | fun | `imuShake` | — |
+| 1351 | fun | `startCapture` | 开始采集。会阻塞在 IO 协程里，逐帧更新 state。 |
+| 1947 | fun | `cancelCapture` | 采集过程中用户取消。 |
+| 1957 | fun | `luminanceStats` | 粗估亮度：返回 (平均, 99 分位)，抽样避免大图开销；空图返回 null。 |
+| 1977 | fun | `buildSyntheticBundle` | 生成一个合成采集包（无真机时验证"导出 → 分析"链路）。 |
+| 2008 | fun | `deviceInfo` | — |
+| 2018 | fun | `clearCalibrationResult` | 用户点掉"标定结果"弹窗后调用。 |
+| 2027 | fun | `writeExtrinsicBothDirs` | 写外参：外部私有目录 + 内部私有目录都写（统一优先级是外部优先， 只写内部会被旧的外部副本盖住——2026-12-14 修复）。 |
+| 2036 | fun | `confirmPendingExtrinsic` | 二次确认：强制写入待定的外参（跳过 3° 映射差门限）。 |
+| 2060 | fun | `cancelPendingExtrinsic` | 取消待写入的外参（保留现有外参）。 |
+| 2070 | fun | `debugCalibrationFailure` | 调试用：模拟一次"外参标定未通过"结果（只走 UI 流程，不拍照）。 |
+| 2086 | fun | `closePreview` | **只关预览/相机**，不取消协程作用域。 离开「星图」页时用这个：`close()` 会把 scope 取消掉，再回来就再也开不出预览 （表现为预览只有底色、没有画面）。 |
+| 2101 | fun | `close` | — |
 
 ### `android/GnssRecorder.kt`
 
@@ -1619,24 +1619,24 @@
 
 | 行 | 类型 | 符号 | 摘要 |
 |---:|---|---|---|
-| 71 | fun | `FieldScreen` | — |
-| 117 | fun | `isoUpperFromState` | 采集链路实际把 ISO 夹在 SENSOR_INFO_SENSITIVITY_RANGE 上限（本机 3188；state.maxIso 101984 是预览 boost 后的上限） |
-| 118 | fun | `extrCalibIso` | — |
-| 119 | fun | `enterExtrinsicCalibUi` | — |
-| 127 | fun | `enterIntrinsicCalibUi` | — |
-| 133 | fun | `enterNonStarCalibUi` | — |
-| 612 | fun | `onSurfaceTextureAvailable` | — |
-| 617 | fun | `onSurfaceTextureSizeChanged` | — |
-| 618 | fun | `onSurfaceTextureUpdated` | — |
-| 624 | fun | `onSurfaceTextureDestroyed` | — |
-| 648 | fun | `rotNorm` | 标记坐标：位图已按传感器朝向旋转，标记要跟着转 |
-| 1627 | fun | `fieldPermissionsGranted` | — |
-| 1628 | fun | `ok` | — |
-| 1634 | fun | `openAppSettings` | — |
-| 1642 | fun | `copyTo` | — |
-| 1650 | fun | `PreviewTuningDialog` | — |
-| 1746 | fun | `CalibEntry` | — |
-| 1762 | fun | `exportCalibrationPattern` | 把内置点阵图案导出到「下载/StarPosition」（API29+）或应用外部目录并分享。 |
+| 72 | fun | `FieldScreen` | — |
+| 118 | fun | `isoUpperFromState` | 采集链路实际把 ISO 夹在 SENSOR_INFO_SENSITIVITY_RANGE 上限（本机 3188；state.maxIso 101984 是预览 boost 后的上限） |
+| 119 | fun | `extrCalibIso` | — |
+| 120 | fun | `enterExtrinsicCalibUi` | — |
+| 128 | fun | `enterIntrinsicCalibUi` | — |
+| 134 | fun | `enterNonStarCalibUi` | — |
+| 635 | fun | `onSurfaceTextureAvailable` | — |
+| 640 | fun | `onSurfaceTextureSizeChanged` | — |
+| 641 | fun | `onSurfaceTextureUpdated` | — |
+| 647 | fun | `onSurfaceTextureDestroyed` | — |
+| 671 | fun | `rotNorm` | 标记坐标：位图已按传感器朝向旋转，标记要跟着转 |
+| 1650 | fun | `fieldPermissionsGranted` | — |
+| 1651 | fun | `ok` | — |
+| 1657 | fun | `openAppSettings` | — |
+| 1665 | fun | `copyTo` | — |
+| 1673 | fun | `PreviewTuningDialog` | — |
+| 1769 | fun | `CalibEntry` | — |
+| 1785 | fun | `exportCalibrationPattern` | 把内置点阵图案导出到「下载/StarPosition」（API29+）或应用外部目录并分享。 |
 
 ### `ui/HarnessScreen.kt`
 
@@ -1706,10 +1706,10 @@
 
 | 行 | 类型 | 符号 | 摘要 |
 |---:|---|---|---|
-| 40 | fun | `SectionCard` | — |
-| 109 | fun | `BottomNavBar` | — |
-| 149 | fun | `CompassDial` | — |
-| 199 | fun | `AppLogo` | — |
+| 42 | fun | `SectionCard` | — |
+| 115 | fun | `BottomNavBar` | — |
+| 155 | fun | `CompassDial` | — |
+| 205 | fun | `AppLogo` | — |
 
 ### `ui/LogBrowserScreen.kt`
 
@@ -1736,6 +1736,14 @@
 | 419 | fun | `InstructionCard` | ---------------------------------------------------------------------- 说明 / 自检 |
 | 441 | fun | `ChecksCard` | — |
 | 519 | fun | `NorthHint` | — |
+
+### `ui/PackageTypeFilter.kt`
+
+| 行 | 类型 | 符号 | 摘要 |
+|---:|---|---|---|
+| 32 | class | `PackageTypeOption` | 会话/解算页的数据包类型筛选：并列图标、可多重勾选。 |
+| 45 | fun | `packageTypeLabel` | — |
+| 48 | fun | `PackageTypeFilterRow` | — |
 
 ### `ui/PlumbCalibrationScreen.kt`
 
@@ -1794,13 +1802,13 @@
 
 | 行 | 类型 | 符号 | 摘要 |
 |---:|---|---|---|
-| 38 | fun | `SessionsScreen` | — |
-| 182 | fun | `listSessions` | — |
-| 188 | fun | `SessionRow` | — |
-| 246 | fun | `SessionDetailDialog` | — |
-| 286 | fun | `formatUtc` | — |
-| 289 | fun | `shareZip` | — |
-| 306 | fun | `exportZipToDownloads` | 导出 ZIP 到「下载/StarPosition」（不依赖分享面板）。 |
+| 39 | fun | `SessionsScreen` | — |
+| 200 | fun | `listSessions` | — |
+| 206 | fun | `SessionRow` | — |
+| 264 | fun | `SessionDetailDialog` | — |
+| 304 | fun | `formatUtc` | — |
+| 307 | fun | `shareZip` | — |
+| 324 | fun | `exportZipToDownloads` | 导出 ZIP 到「下载/StarPosition」（不依赖分享面板）。 |
 
 ### `ui/SettingsHubScreen.kt`
 
@@ -1826,33 +1834,33 @@
 
 | 行 | 类型 | 符号 | 摘要 |
 |---:|---|---|---|
-| 52 | fun | `StatusChip` | — |
-| 76 | fun | `NorthDial` | — |
-| 148 | fun | `InfoDialog` | — |
-| 174 | fun | `PreflightDialog` | — |
-| 226 | fun | `GnssDialog` | — |
-| 253 | fun | `CalibDialog` | — |
-| 278 | fun | `SunConfirmDialog` | — |
-| 323 | fun | `BundleSheet` | — |
-| 463 | fun | `StationDialog` | — |
-| 540 | fun | `darkField` | — |
-| 551 | fun | `StarPreviewTuningDialog` | — |
-| 584 | fun | `SiteAddDialog` | — |
+| 56 | fun | `StatusChip` | — |
+| 80 | fun | `NorthDial` | — |
+| 152 | fun | `InfoDialog` | — |
+| 178 | fun | `PreflightDialog` | — |
+| 230 | fun | `GnssDialog` | — |
+| 257 | fun | `CalibDialog` | — |
+| 282 | fun | `SunConfirmDialog` | — |
+| 327 | fun | `BundleSheet` | — |
+| 505 | fun | `StationDialog` | — |
+| 582 | fun | `darkField` | — |
+| 593 | fun | `StarPreviewTuningDialog` | — |
+| 626 | fun | `SiteAddDialog` | — |
 
 ### `ui/StarFixScreen.kt`
 
 | 行 | 类型 | 符号 | 摘要 |
 |---:|---|---|---|
 | 51 | fun | `StarFixScreen` | — |
-| 434 | fun | `rotNorm` | — |
-| 956 | fun | `maxIsoOf` | 设备上限：控制器字段为 0 时，从 "34.7 μs – 1.00 s" 这类范围字符串里回退解析。 |
-| 962 | fun | `maxExpMsOf` | — |
-| 974 | fun | `exposureLabel` | — |
-| 987 | fun | `ChipRow` | — |
-| 1022 | fun | `ActionBtn` | — |
-| 1040 | fun | `ActionBtnSm` | — |
-| 1053 | fun | `SiteMiniBtn` | — |
-| 1065 | fun | `fmtUtcMinute` | UTC 时间显示：yyyy-MM-dd HH:mm:ss（UTC）。 |
+| 442 | fun | `rotNorm` | — |
+| 964 | fun | `maxIsoOf` | 设备上限：控制器字段为 0 时，从 "34.7 μs – 1.00 s" 这类范围字符串里回退解析。 |
+| 970 | fun | `maxExpMsOf` | — |
+| 982 | fun | `exposureLabel` | — |
+| 995 | fun | `ChipRow` | — |
+| 1030 | fun | `ActionBtn` | — |
+| 1048 | fun | `ActionBtnSm` | — |
+| 1061 | fun | `SiteMiniBtn` | — |
+| 1073 | fun | `fmtUtcMinute` | UTC 时间显示：yyyy-MM-dd HH:mm:ss（UTC）。 |
 
 ### `ui/Storage.kt`
 
