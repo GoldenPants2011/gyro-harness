@@ -10,8 +10,8 @@ plugins {
 
 // 版本号集中在这里：既进 APK 元数据，也进产物文件名
 // 独立副本：陀螺台架自己的版本线，与 star-positioning 无关
-val appVersionCode = 151
-val appVersionName = "1.64.3"
+val appVersionCode = 152
+val appVersionName = "1.64.4"
 
 // Release 签名：密钥与密码只放在项目外（默认 ../../release-keys/keystore.properties，可用环境变量
 // GYROHARNESS_KEYSTORE_PROPERTIES 指向其他路径）；也兼容旧的 STARPOS_RELEASE_* 环境变量。
@@ -34,7 +34,7 @@ val hasReleaseSigning = !releaseStore.isNullOrBlank() && File(releaseStore!!).is
     !releaseStorePassword.isNullOrBlank() && !releaseKeyAlias.isNullOrBlank() && !releaseKeyPassword.isNullOrBlank()
 
 android {
-  namespace = "com.dsh.starpos"
+  namespace = "com.dsh.gyroharness"
   compileSdk = 37
 
   defaultConfig {
@@ -104,7 +104,7 @@ android {
 //     AllSessionsBlindTimeSweepTest 780 s、ExtrinsicSweepTest 189 s、ExtrinsicCompareTest 113 s、
 //     ExtrinsicReprCompareTest 86 s、DeviceBundleDiagTest 71 s、StarVerticalRefitTest 30 s、
 //     TwoBodyCalibTest 23 s、ExtrinsicSourceTest 18 s。现在默认不跑；
-//     单独跑：-PfullAnalysis=true --tests "com.dsh.starpos.XxxTest"
+//     单独跑：-PfullAnalysis=true --tests "com.dsh.gyroharness.XxxTest"
 //  2) 并行 fork 数：默认 min(4, CPU/2)（本机 8 核 → 4；以前默认集固定 2、fullAnalysis 反而只有 1）；
 //     可用 -PtestForks=N 覆盖（例如 -PtestForks=8）。
 //  3) 每个测试 JVM 给 1.5g 堆，避免大数据集 GC 抖动。
@@ -123,7 +123,7 @@ tasks.withType<Test>().configureEach {
       "**/DawnCalibTest.class",
       // 诊断/自标定/深度分析类（跑全量真机数据，几分钟到几十分钟）：
       // 单独跑必须带 -PfullAnalysis=true（只给 --tests 不会绕过这里的 exclude）：
-      //   .\gradlew.bat :app:testDebugUnitTest -PfullAnalysis=true --tests "com.dsh.starpos.XxxTest"
+      //   .\gradlew.bat :app:testDebugUnitTest -PfullAnalysis=true --tests "com.dsh.gyroharness.XxxTest"
       "**/HandheldImuImpactTest.class",
       "**/JointCalibTest.class",
       "**/LensSelfCalibTest.class",
@@ -160,7 +160,7 @@ tasks.withType<Test>().configureEach {
       "**/StarFrameBiasTest.class",
       "**/SunFitDiskDebugTest.class",
       // 2026-12-20：纯诊断/数值扫描（0 断言，只打印/写 TSV），单是第一个就 13 分钟。
-      // 需要时：-PfullAnalysis=true --tests "com.dsh.starpos.AllSessionsBlindTimeSweepTest"
+      // 需要时：-PfullAnalysis=true --tests "com.dsh.gyroharness.AllSessionsBlindTimeSweepTest"
       "**/AllSessionsBlindTimeSweepTest.class",
       "**/ExtrinsicSweepTest.class",
       "**/ExtrinsicCompareTest.class",
@@ -467,7 +467,7 @@ tasks.register<JavaExec>("offlineEval") {
     dependsOn("compileDebugUnitTestKotlin")
     val unitTest = tasks.named<Test>("testDebugUnitTest").get()
     classpath = unitTest.classpath
-    mainClass.set("com.dsh.starpos.offline.OfflineEvalMain")
+    mainClass.set("com.dsh.gyroharness.offline.OfflineEvalMain")
     workingDir = rootProject.projectDir
     maxHeapSize = "2g"
     jvmArgs("-Dfile.encoding=UTF-8")

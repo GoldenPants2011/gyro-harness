@@ -10,8 +10,8 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parent.parent
-MAIN = ROOT / "app/src/main/kotlin/com/dsh/starpos"
-TEST = ROOT / "app/src/test/kotlin/com/dsh/starpos"
+MAIN = ROOT / "app/src/main/kotlin/com/dsh/gyroharness"
+TEST = ROOT / "app/src/test/kotlin/com/dsh/gyroharness"
 OUT_INDEX = ROOT / "FUNCTION_INDEX.md"
 OUT_SYMBOLS = ROOT / "GLOSSARY_SYMBOLS.md"
 
@@ -93,7 +93,7 @@ def main():
 
     out = []
     out += ["# 全量函数 / 类型索引（自动生成）", ""]
-    out += ["> 由 `tools/build_function_index.py` 从 `app/src/main/kotlin/com/dsh/starpos`（含 `harness`）自动提取；", "> 覆盖所有匹配的 `fun` / `class` / `object` / `interface` 声明（含 private 辅助函数、data class、companion 内成员、局部声明若匹配）。", "> 测试与离线工具附录覆盖 `app/src/test/kotlin/com/dsh/starpos`。符号摘要词汇表见 [GLOSSARY_SYMBOLS.md](GLOSSARY_SYMBOLS.md)，术语/缩写/核心函数见 [GLOSSARY.md](GLOSSARY.md)。", ""]
+    out += ["> 由 `tools/build_function_index.py` 从 `app/src/main/kotlin/com/dsh/gyroharness`（含 `harness`）自动提取；", "> 覆盖所有匹配的 `fun` / `class` / `object` / `interface` 声明（含 private 辅助函数、data class、companion 内成员、局部声明若匹配）。", "> 测试与离线工具附录覆盖 `app/src/test/kotlin/com/dsh/gyroharness`。符号摘要词汇表见 [GLOSSARY_SYMBOLS.md](GLOSSARY_SYMBOLS.md)，术语/缩写/核心函数见 [GLOSSARY.md](GLOSSARY.md)。", ""]
     out += ["## 主工程（app/src/main/kotlin）", ""]
     total_main_fun = total_main_type = 0
     for module in modules_main:

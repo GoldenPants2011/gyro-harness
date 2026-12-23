@@ -1190,7 +1190,7 @@
 | 6 | class | `SiteEntry` | 常用站点：名称 + 纬度 + 经度（度，北纬/东经为正）。 |
 | 11 | fun | `toMap` | — |
 | 18 | fun | `fromMap` | — |
-| 45 | object | `SiteBook` | 常用站点的解析 / 合并 / 序列化（纯 Kotlin，无 Android 依赖，可单测）。 持久化由 [com.dsh.starpos.android.SiteStore] 负责（filesDir/sites.json）。 导入文本支持两种写法： 1) **逐行文本**（每行一个站点，`#` 开头的行忽略）： ``` 示例站点A,30.00,120.00 示例站点B 31.00 121.00 台址\t32.187000\t119.42 |
+| 45 | object | `SiteBook` | 常用站点的解析 / 合并 / 序列化（纯 Kotlin，无 Android 依赖，可单测）。 持久化由 [com.dsh.gyroharness.android.SiteStore] 负责（filesDir/sites.json）。 导入文本支持两种写法： 1) **逐行文本**（每行一个站点，`#` 开头的行忽略）： ``` 示例站点A,30.00,120.00 示例站点B 31.00 121.00 台址\t32.187000\t11 |
 | 48 | fun | `toJson` | — |
 | 50 | fun | `fromJson` | — |
 | 61 | fun | `parseImport` | 解析导入文本（逐行 CSV/空白 或 JSON，见类注释）。无效行忽略。 |

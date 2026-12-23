@@ -45,7 +45,8 @@ function Resolve-InputPath([string]$p) {
 $resolvedPaths = @($InputPaths | ForEach-Object { Resolve-InputPath $_ })
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 if (-not $OutDir) { $OutDir = Join-Path $root "docs\diagnostics\offline-$Mode-$stamp" }
-$OutDir = [System.IO.Path]::GetFullPath($OutDir)
+if ([System.IO.Path]::IsPathRooted($OutDir)) { $OutDir = [System.IO.Path]::GetFullPath($OutDir) }
+else { $OutDir = [System.IO.Path]::GetFullPath((Join-Path (Get-Location).Path $OutDir)) }
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 $cfgPath = Join-Path $OutDir 'config.txt'
 

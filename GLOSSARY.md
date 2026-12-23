@@ -2,45 +2,17 @@
 
 本文件是北辰星图（Gyro Harness）的公开词汇表：
 
-1. **通用工程/许可缩写**（§1）
-2. **天文、时间、坐标术语**（§2）
-3. **IMU / 相机 / 标定 / 解算术语**（§3）
-4. **业务、界面、数据与发布术语**（§4）
-5. **核心函数/类词汇表（人工整理）**（§5）
-6. **全量函数/类型符号词汇表**：[GLOSSARY_SYMBOLS.md](GLOSSARY_SYMBOLS.md) 由 `tools/build_function_index.py` 对**所有** `fun/class/object/interface` 声明提取 KDoc 摘要生成（主工程 1413 个 + 测试/离线工具 466 个）；逐条按文件/行号/签名/声明查看 [FUNCTION_INDEX.md](FUNCTION_INDEX.md)。
+1. **天文、时间、坐标术语**（§1）
+2. **IMU / 相机 / 标定 / 解算术语**（§2）
+3. **业务、界面、数据与发布术语**（§3）
+4. **核心函数/类词汇表（人工整理）**（§4）
+5. **全量函数/类型符号词汇表**：[GLOSSARY_SYMBOLS.md](GLOSSARY_SYMBOLS.md) 由 `tools/build_function_index.py` 对**所有** `fun/class/object/interface` 声明提取 KDoc 摘要生成（主工程 1413 个 + 测试/离线工具 466 个）；逐条按文件/行号/签名/声明查看 [FUNCTION_INDEX.md](FUNCTION_INDEX.md)。
 
-> 说明：`GLOSSARY_SYMBOLS.md` 中未写 KDoc 的条目摘要为「—」，以 [FUNCTION_INDEX.md](FUNCTION_INDEX.md) 的声明与源码行号为准；本文件 §5 是人工维护的核心 API 速查。
-
----
-
-## 1. 通用工程 / 许可 / 发布缩写
-
-| 术语/缩写 | 含义 / 在本项目中的用法 |
-|---|---|
-| APK | Android Package Kit，Android 应用安装包。本项目 debug 输出 `gyroharness-<ver>-debug.apk`，正式签名输出 `gyroharness-<ver>-release.apk`（位于 `app/build/outputs/apk/`，不入 Git）。 |
-| AAB | Android App Bundle，上架用发布格式；本项目当前只产出 APK。 |
-| SDK / minSdk / targetSdk / compileSdk | Android 开发工具包及最低/目标/编译 API 级别；本项目 minSdk=30、target/compileSdk=37。 |
-| JDK / JVM | Java 开发工具包/Java 虚拟机；离线 CLI `:app:offlineEval` 是纯 JVM 程序，不依赖 Android/设备。 |
-| Gradle / Gradle Wrapper | Android 构建系统；`gradlew.bat`/`gradlew` 固定版本。常用任务：`:app:assembleDebug`、`:app:assembleRelease`、`:app:testDebugUnitTest`、`:app:offlineEval`。 |
-| ADB | Android Debug Bridge；用于连真机装 APK、拉日志/采集包等（非离线脚本必需）。 |
-| CLI / GUI | 命令行界面 / 图形界面；本项目 CLI=`tools/offline/*.ps1` 与 `OfflineEvalMain`，GUI=Jetpack Compose。 |
-| Compose / Material3 | Jetpack Compose UI 与 Material Design 3 组件库（AndroidX，Apache-2.0）。 |
-| 包名 / applicationId | 应用唯一标识；本项目 `com.dsh.gyroharness`（源码根包名 `com.dsh.starpos`；与上游 `com.dsh.starpos` 不同，可共存）。 |
-| SPDX | Software Package Data Exchange，源码许可证标识标准；本项目 Kotlin/Python 文件头 `SPDX-License-Identifier: GPL-3.0-or-later`。 |
-| GPL-3.0-or-later | GNU 通用公共许可证 v3.0 或更新版本；本项目代码许可（见 [LICENSE](LICENSE)）。 |
-| CC BY-SA 4.0 | Creative Commons 署名-相同方式共享 4.0；HYG 星表及派生二进制数据许可。 |
-| Apache-2.0 / EPL-1.0 / BSD-3-Clause | 第三方组件/开源许可：AndroidX/Compose/Kotlin/Commons Math3/Gradle Wrapper 为 Apache-2.0；JUnit 仅测试为 EPL-1.0；NumPy 为 BSD-3-Clause。详见 [THIRD-PARTY.md](THIRD-PARTY.md)。 |
-| keystore / alias / 指纹 | Android 签名密钥库/密钥别名/证书摘要；release keystore 在**项目外**，不入库；`apksigner verify --print-certs` 校验指纹。 |
-| RSA 4096 / SHA384withRSA | 当前 release 密钥的算法与签名算法；有效期 10000 天。 |
-| debug / release / field 签名 | debug=调试签名；release=正式签名配置（外部 keystore）；field=未提供 release 密钥时的现场测试签名回退（不可作为正式发布）。 |
-| CSV / TSV / JSON / ZIP | 离线评测结果 CSV；诊断表 TSV；配置/快照/清单 JSON；采集包/日志 ZIP。 |
-| UTF-8 / BOM | Unicode 文本编码；部分导入文本带 BOM，`SiteBook` 会去 BOM。 |
-| Windows PowerShell | 离线脚本语言；脚本位于 `tools/offline/*.ps1`。 |
-| SPDX 头 / NOTICE / 许可文件 | 源码版权与许可声明；本项目根 `LICENSE`、`THIRD-PARTY.md`、`app/src/main/assets/de440s-NOTICE.md`。 |
+> 说明：`GLOSSARY_SYMBOLS.md` 中未写 KDoc 的条目摘要为「—」，以 [FUNCTION_INDEX.md](FUNCTION_INDEX.md) 的声明与源码行号为准；本文件 §4 是人工维护的核心 API 速查。
 
 ---
 
-## 2. 天文、时间、坐标与星历术语
+## 1. 天文、时间、坐标与星历术语
 
 | 术语/缩写 | 含义 / 在本项目中的用法 |
 |---|---|
@@ -92,7 +64,7 @@
 
 ---
 
-## 3. IMU / 相机 / 标定 / 解算术语
+## 2. IMU / 相机 / 标定 / 解算术语
 
 | 术语/缩写 | 含义 / 在本项目中的用法 |
 |---|---|
@@ -150,7 +122,7 @@
 
 ---
 
-## 4. 业务 / 界面 / 数据 / 发布术语
+## 3. 业务 / 界面 / 数据 / 发布术语
 
 | 术语/缩写 | 含义 / 在本项目中的用法 |
 |---|---|
@@ -194,9 +166,9 @@
 
 ---
 
-## 5. 核心函数/类词汇表（人工整理；全量逐符号见 [GLOSSARY_SYMBOLS.md](GLOSSARY_SYMBOLS.md)）
+## 4. 核心函数/类词汇表（人工整理；全量逐符号见 [GLOSSARY_SYMBOLS.md](GLOSSARY_SYMBOLS.md)）
 
-### 5.1 `astro/`：时间、坐标、星表与姿态
+### 4.1 `astro/`：时间、坐标、星表与姿态
 
 | 符号 | 用途 |
 |---|---|
@@ -213,7 +185,7 @@
 | `EphemerisProvider.*` / `JplEphemeris` / `SpkReader` / `KernelInstaller` | DE440s 读取/安装/统一星历门面；`Sun/Moon/Planets` 的 TOD/站心 API。 |
 | `Refraction.apparent/trueDirection` / `GravityWindow` / `GravityEstimator` | 折射改正；曝光中点重力窗口/陀螺补偿。 |
 
-### 5.2 `field/`：采集包、分析器与标定求解
+### 4.2 `field/`：采集包、分析器与标定求解
 
 | 符号 | 用途 |
 |---|---|
@@ -229,7 +201,7 @@
 | `SolveChain.fromPlate`（field/astro 协作） / `StarFix.solve` | 天顶→LST/UTC/真北；星图单帧结果封装。 |
 | `FieldAnalyzer.estimateIntrinsics` / `FieldAnalyzer.pickTruth` | 内参兜底/真值选择（排除 last-known/network）。 |
 
-### 5.3 `core/`、`android/`、`ui/`、`harness/` 关键入口
+### 4.3 `core/`、`android/`、`ui/`、`harness/` 关键入口
 
 | 符号 | 用途 |
 |---|---|
@@ -259,8 +231,8 @@
 
 ---
 
-## 6. 维护约定
+## 5. 维护约定
 
-- 新增/重命名函数或术语时：运行 `python tools/build_function_index.py` 更新 `FUNCTION_INDEX.md` 与 `GLOSSARY_SYMBOLS.md`，并在本文件 §2–§5 增补人工释义。
+- 新增/重命名函数或术语时：运行 `python tools/build_function_index.py` 更新 `FUNCTION_INDEX.md` 与 `GLOSSARY_SYMBOLS.md`，并在本文件 §1–§4 增补人工释义。
 - 不在 `README.md`、`GLOSSARY.md`、`FUNCTION_INDEX.md`、`GLOSSARY_SYMBOLS.md`、`PROGRESS.md` 中写入真实采集坐标、个人站点名、设备序列号/路径或其他隐私数据。`docs/`、`field-inbox*/` 不随仓库发布。
 - 许可/第三方数据变更时同步更新 [THIRD-PARTY.md](THIRD-PARTY.md) 与 `app/src/main/assets/de440s-NOTICE.md`。

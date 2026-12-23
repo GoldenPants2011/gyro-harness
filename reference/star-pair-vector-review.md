@@ -4,7 +4,7 @@
 
 ## 1. 代码路径（读代码确认）
 
-1. `FieldAnalyzer.analyze(..., includeStarPairZenith: Boolean = false)`（`app/src/main/kotlin/com/dsh/starpos/field/Analyzer.kt:133-148`）。
+1. `FieldAnalyzer.analyze(..., includeStarPairZenith: Boolean = false)`（`app/src/main/kotlin/com/dsh/gyroharness/field/Analyzer.kt`）。
 2. 星对矢量只在 `if (includeStarPairZenith && truth != null)` 分支计算（Analyzer.kt:310-338）：
    - 用 `plate.matches` 的匹配星，取相机系反投影+折射改正 `camList` 与星表 ICRS 向量 `skyList`；
    - `StarPairGeometry.consensus(camList, skyList, toleranceArcsec=600)` 从两两星对候选姿态中选支持度最高的，得到 `pairSol.rotation`（camera→ICRS）；

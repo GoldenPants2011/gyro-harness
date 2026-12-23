@@ -1,7 +1,7 @@
 # 北辰星图（Gyro Harness）· 星图定北 / 盲对时 / 天文与 IMU 标定
 
-> 包名：**`com.dsh.gyroharness`** · 版本：**1.64.3（versionCode 151，本地修改版；GitHub 已发布 1.64.0/148）** · minSdk 30 / targetSdk 37
-> 入口：`com.dsh.starpos.harness.GyroHarnessActivity` · 开源许可：**GPL-3.0-or-later**（见 [LICENSE](LICENSE)）
+> 包名：**`com.dsh.gyroharness`**（源码根包名/namespace/applicationId 均为 `com.dsh.gyroharness`） · 版本：**1.64.4（versionCode 152，本地修改版；GitHub 已发布 1.64.0/148）** · minSdk 30 / targetSdk 37
+> 入口：`com.dsh.gyroharness.harness.GyroHarnessActivity` · 开源许可：**GPL-3.0-or-later**（见 [LICENSE](LICENSE)）
 > 关键词：星图定北、盲对时、经纬度解算、电子罗盘、IMU 标定、DE440s、HYG 星表、离线评测
 
 本项目是从 `star-positioning` 天文定位工程演化出来的独立 Android 应用：在 GNSS 被拒止或没有网络时，用手机相机 + 星图/日月 + IMU 解出**真北方向、UTC 对时与位置**；同时提供 IMU/相机标定、诊断可视化与 PC 离线批量评测工具。它是测量/实验工具，不是消费级导航；结果会显式标注误差、置信度与退化提示。
@@ -57,11 +57,11 @@
 ```powershell
 . <你的工具链>/env.ps1               # 激活 JDK21 / Android SDK / Gradle（按本机安装位置调整）
 cd gyro-harness
-.\gradlew.bat :app:assembleDebug    # -> app/build/outputs/apk/debug/gyroharness-1.64.3-debug.apk
+.\gradlew.bat :app:assembleDebug    # -> app/build/outputs/apk/debug/gyroharness-1.64.4-debug.apk
 .\gradlew.bat :app:testDebugUnitTest
 ```
 
-- 默认快测试约 **92 suites / 245 tests**（约 1 分钟；包含算法/回归/核心真机样例、内参合成自检、GNSS 时间安全闸与时钟来源测试；full analysis 诊断类默认排除，用 `-PfullAnalysis=true --tests "com.dsh.starpos.XxxTest"` 单独跑）。
+- 默认快测试约 **92 suites / 245 tests**（约 1 分钟；包含算法/回归/核心真机样例、内参合成自检、GNSS 时间安全闸与时钟来源测试；full analysis 诊断类默认排除，用 `-PfullAnalysis=true --tests "com.dsh.gyroharness.XxxTest"` 单独跑）。
 - 其它 Gradle 任务：`:app:offlineEval -PofflineConfig=<config.txt>`（PC 离线批量评测 CLI，见 §4）；`:app:assembleRelease`（release 签名，见 §5）；`lint` 可按需运行。
 
 ### 发布签名（release）
@@ -79,7 +79,7 @@ storeType=PKCS12
 
 ```powershell
 .\gradlew.bat :app:assembleRelease
-# -> app/build/outputs/apk/release/gyroharness-1.64.3-release.apk
+# -> app/build/outputs/apk/release/gyroharness-1.64.4-release.apk
 ```
 
 - 当前开发密钥：**RSA 4096**，`SHA384withRSA`，别名 `gyroharness-release`，有效期 **10000 天**（2026-12-24 → 2054-05-11），证书 SHA-256：`D2:F7:52:90:41:68:38:D4:F0:2F:CF:AF:5B:95:FF:1F:E8:D4:24:F2:F5:DB:EF:4E:96:41:62:F7:FE:29:AA:E7`。**keystore 与密码同样要在项目外备份；丢失将无法更新已发布应用。**
@@ -92,14 +92,14 @@ storeType=PKCS12
 
 ```text
 gyro-harness/
-├─ app/src/main/kotlin/com/dsh/starpos/
+├─ app/src/main/kotlin/com/dsh/gyroharness/
 │  ├─ astro/     星表/星历/岁差章动/折射/相机模型/Wahba 星解/位置解/太阳月亮/星对几何/EphemerisProvider/SpkReader/JplEphemeris
 │  ├─ field/     采集包 SessionFormat/BundleReader、离线 Analyzer（重力窗口/匹配/星垂/星对/日月）、SolveChain、SolveSnapshot、ArbitraryPoseBiasCalibration、PlumbCalibrationSolver、DeviceCalib、SiteBook 等
 │  ├─ core/      Clock/NTP、AstroTime 基础、BoundedLruCache、DemoScenes 等
 │  ├─ android/   CameraProbe/CameraInventory、StarCamera、FieldSessionController、ImuBiasCalibrator、AccelBiasStore、DeviceParams、CalibrationProfiles、StarVerticalTool、KernelInstaller、DiagLog、EphemerisAvailability、SiteStore 等
 │  ├─ ui/        Compose 界面：HomeHub/HomeScreen、StarFixScreen/Dialogs、CalibScreen、BiasCalibrationScreen、ProfilesScreen、PlumbCalibrationScreen、ZenithDiagramScreen/Renderer、SensorsScreen、North/Hold/HarnessScreen、SettingsHub/Screen、Results/Sessions/...、Theme/Kit
 │  └─ harness/   GyroHarnessActivity（主入口/模式路由）、StarFix、SunFix/MoonFix、GyroNorthSession、HoldSession、GyroHarnessSession、HarnessMath、StarZenithFit 等台架/解算编排
-├─ app/src/test/kotlin/com/dsh/starpos/   单元/回归/诊断测试；offline/OfflineEvalMain.kt 纯 JVM 离线评测 CLI
+├─ app/src/test/kotlin/com/dsh/gyroharness/   单元/回归/诊断测试；offline/OfflineEvalMain.kt 纯 JVM 离线评测 CLI
 ├─ app/src/main/assets/   de440s.bsp + de440s-NOTICE.md、stars*.bin（HYG 派生）、点阵 PDF/PNG
 ├─ app/src/test/resources/device-params/   旧版测试标定样例（不含真实位置；用于历史测试）
 ├─ catalog/      HYG v4.1 源数据与 build_catalog.py（34 MB CSV；随仓库，CC BY-SA 4.0）

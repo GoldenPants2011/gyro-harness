@@ -1,8 +1,8 @@
 # 全量函数 / 类型索引（自动生成）
 
-> 由 `tools/build_function_index.py` 从 `app/src/main/kotlin/com/dsh/starpos`（含 `harness`）自动提取；
+> 由 `tools/build_function_index.py` 从 `app/src/main/kotlin/com/dsh/gyroharness`（含 `harness`）自动提取；
 > 覆盖所有匹配的 `fun` / `class` / `object` / `interface` 声明（含 private 辅助函数、data class、companion 内成员、局部声明若匹配）。
-> 测试与离线工具附录覆盖 `app/src/test/kotlin/com/dsh/starpos`。符号摘要词汇表见 [GLOSSARY_SYMBOLS.md](GLOSSARY_SYMBOLS.md)，术语/缩写/核心函数见 [GLOSSARY.md](GLOSSARY.md)。
+> 测试与离线工具附录覆盖 `app/src/test/kotlin/com/dsh/gyroharness`。符号摘要词汇表见 [GLOSSARY_SYMBOLS.md](GLOSSARY_SYMBOLS.md)，术语/缩写/核心函数见 [GLOSSARY.md](GLOSSARY.md)。
 
 ## 主工程（app/src/main/kotlin）
 
@@ -445,7 +445,7 @@
 | 109 | object | `FieldAnalyzer` | `object FieldAnalyzer {` |
 | 133 | fun | `analyze` | `fun analyze(` |
 | 164 | fun | `solverFor` | `fun solverFor(width: Int, height: Int): PlateSolver {` |
-| 218 | fun | `starCandidates` | `fun starCandidates(dets: List<com.dsh.starpos.astro.Detection>) =` |
+| 218 | fun | `starCandidates` | `fun starCandidates(dets: List<com.dsh.gyroharness.astro.Detection>) =` |
 | 845 | class | `MoonRef` | `class MoonRef(` |
 | 976 | class | `SunPeak` | `private class SunPeak(val cx: Double, val cy: Double, val snr: Double, val areaPx: Double)` |
 | 982 | fun | `detectSunPeak` | `private fun detectSunPeak(lum: FloatArray, w: Int, h: Int, r: Int = 6): SunPeak? {` |
@@ -1102,14 +1102,14 @@
 | 1282 | fun | `updatePreviewParams` | `fun updatePreviewParams(exposureNs: Long, iso: Int) {` |
 | 1291 | fun | `onPreviewSurface` | `fun onPreviewSurface(textureView: TextureView?) {` |
 | 1296 | fun | `refreshPreflight` | `fun refreshPreflight(clock: ClockStatus?) {` |
-| 1345 | fun | `imuShake` | `private fun imuShake(rows: List<ImuRow>, meta: FrameMeta): com.dsh.starpos.field.ImuShake.Info? {` |
+| 1345 | fun | `imuShake` | `private fun imuShake(rows: List<ImuRow>, meta: FrameMeta): com.dsh.gyroharness.field.ImuShake.Info? {` |
 | 1351 | fun | `startCapture` | `fun startCapture(textureView: TextureView?, spec: Spec, clock: ClockStatus?) {` |
 | 1947 | fun | `cancelCapture` | `fun cancelCapture() {` |
 | 1957 | fun | `luminanceStats` | `private fun luminanceStats(lum: FloatArray): Pair<Double, Double>? {` |
 | 1977 | fun | `buildSyntheticBundle` | `fun buildSyntheticBundle(): File? {` |
 | 2008 | fun | `deviceInfo` | `private fun deviceInfo(): Map<String, Any?> = linkedMapOf(` |
 | 2018 | fun | `clearCalibrationResult` | `fun clearCalibrationResult() {` |
-| 2027 | fun | `writeExtrinsicBothDirs` | `private fun writeExtrinsicBothDirs(cfg: com.dsh.starpos.field.ExtrinsicConfig) {` |
+| 2027 | fun | `writeExtrinsicBothDirs` | `private fun writeExtrinsicBothDirs(cfg: com.dsh.gyroharness.field.ExtrinsicConfig) {` |
 | 2036 | fun | `confirmPendingExtrinsic` | `fun confirmPendingExtrinsic(): Boolean {` |
 | 2060 | fun | `cancelPendingExtrinsic` | `fun cancelPendingExtrinsic() {` |
 | 2070 | fun | `debugCalibrationFailure` | `fun debugCalibrationFailure() {` |
@@ -1459,7 +1459,7 @@
 | 47 | fun | `NorthScreen` | `fun NorthScreen(` |
 | 205 | fun | `DurationPicker` | `private fun DurationPicker(session: GyroNorthSession) {` |
 | 259 | fun | `PhaseCard` | `private fun PhaseCard(snap: GyroNorthSession.Snapshot) {` |
-| 315 | fun | `ResultCard` | `private fun ResultCard(r: com.dsh.starpos.harness.GyroNorth.Result) {` |
+| 315 | fun | `ResultCard` | `private fun ResultCard(r: com.dsh.gyroharness.harness.GyroNorth.Result) {` |
 | 374 | fun | `MiniDial` | `private fun MiniDial(azDeg: Double, sigmaDeg: Double, size: Dp) {` |
 | 419 | fun | `InstructionCard` | `private fun InstructionCard(snap: GyroNorthSession.Snapshot, p: GyroNorthSession.Params) {` |
 | 441 | fun | `ChecksCard` | `private fun ChecksCard(snap: GyroNorthSession.Snapshot) {` |
@@ -1524,7 +1524,7 @@
 | 185 | fun | `Reading` | `private fun Reading(value: String, label: String) {` |
 | 192 | fun | `quadrant` | `private fun quadrant(deg: Double): String {` |
 | 203 | fun | `magVerdict` | `private fun magVerdict(b: Double): String = when {` |
-| 213 | fun | `statusText` | `private fun statusText(phase: com.dsh.starpos.harness.HoldSession.Phase): String =` |
+| 213 | fun | `statusText` | `private fun statusText(phase: com.dsh.gyroharness.harness.HoldSession.Phase): String =` |
 
 ### `ui/SessionsScreen.kt`
 
@@ -1734,8 +1734,8 @@
 | 1082 | fun | `refreshBundles` | `private fun refreshBundles() {` |
 | 1089 | fun | `solveLatestBundle` | `private fun solveLatestBundle() {` |
 | 1100 | fun | `solveBundle` | `private fun solveBundle(zip: File, onDone: ((StarFix.Result?, String?) -> Unit)? = null) {` |
-| 1126 | fun | `frameUtc` | `fun frameUtc(fr: com.dsh.starpos.field.FrameAnalysis): Long =` |
-| 1143 | fun | `upFor` | `fun upFor(fr: com.dsh.starpos.field.FrameAnalysis): DoubleArray? {` |
+| 1126 | fun | `frameUtc` | `fun frameUtc(fr: com.dsh.gyroharness.field.FrameAnalysis): Long =` |
+| 1143 | fun | `upFor` | `fun upFor(fr: com.dsh.gyroharness.field.FrameAnalysis): DoubleArray? {` |
 | 1385 | fun | `solveSelectedBundles` | `private fun solveSelectedBundles() {` |
 | 1445 | fun | `exportJointReport` | `private fun exportJointReport(): String {` |
 | 1468 | fun | `calibSummaryText` | `private fun calibSummaryText(): String = deviceCalib?.let {` |
@@ -1755,10 +1755,10 @@
 | 1839 | fun | `isIntrinsicCalibZip` | `private fun isIntrinsicCalibZip(file: File): Boolean {` |
 | 1845 | fun | `runExtrinsicOn` | `private fun runExtrinsicOn(zipName: String) {` |
 | 1888 | fun | `runIntrinsicOn` | `private fun runIntrinsicOn(zipName: String) {` |
-| 1938 | fun | `applyExtrinsicConfig` | `private fun applyExtrinsicConfig(cfg: com.dsh.starpos.field.ExtrinsicConfig, forced: Boolean): String {` |
+| 1938 | fun | `applyExtrinsicConfig` | `private fun applyExtrinsicConfig(cfg: com.dsh.gyroharness.field.ExtrinsicConfig, forced: Boolean): String {` |
 | 1952 | fun | `confirmPendingExtrinsic` | `private fun confirmPendingExtrinsic() {` |
 | 1960 | fun | `cancelPendingExtrinsic` | `private fun cancelPendingExtrinsic() {` |
-| 1969 | fun | `logText` | `private fun logText(): String = com.dsh.starpos.android.DiagLog.tail(120).joinToString("\n")` |
+| 1969 | fun | `logText` | `private fun logText(): String = com.dsh.gyroharness.android.DiagLog.tail(120).joinToString("\n")` |
 | 1972 | fun | `exportDiagLog` | `private fun exportDiagLog(): String = runCatching {` |
 | 1986 | fun | `hubStatuses` | `private fun hubStatuses(): HubStatusSnapshot {` |
 | 2029 | fun | `openStarPreview` | `private fun openStarPreview() {` |
@@ -1768,7 +1768,7 @@
 | 2071 | fun | `syncSnapshotContext` | `private fun syncSnapshotContext() {` |
 | 2080 | fun | `applySite` | `private fun applySite(la: Double, lo: Double, name: String?) {` |
 | 2090 | fun | `addSite` | `private fun addSite(name: String, lat: Double, lon: Double) {` |
-| 2102 | fun | `deleteSite` | `private fun deleteSite(s: com.dsh.starpos.field.SiteEntry) {` |
+| 2102 | fun | `deleteSite` | `private fun deleteSite(s: com.dsh.gyroharness.field.SiteEntry) {` |
 | 2108 | fun | `importSites` | `private fun importSites(text: String) {` |
 
 ### `harness/GyroHarnessSession.kt`
@@ -2050,9 +2050,9 @@
 | 33 | fun | `projectRoot` | `private fun projectRoot(): File {` |
 | 42 | fun | `enu` | `private fun enu(alt: Double, az: Double): DoubleArray {` |
 | 48 | fun | `zenithMismatch` | `private fun zenithMismatch(root: File, extrinsic: ExtrinsicConfig?): List<Double> {` |
-| 60 | class | `F` | `data class F(val meta: com.dsh.starpos.field.FrameMeta, val cam: com.dsh.starpos.astro.CameraIntrinsics, val f: com.dsh.starpos.field.LoadedFrame, val gast: Double)` |
+| 60 | class | `F` | `data class F(val meta: com.dsh.gyroharness.field.FrameMeta, val cam: com.dsh.gyroharness.astro.CameraIntrinsics, val f: com.dsh.gyroharness.field.LoadedFrame, val gast: Double)` |
 | 116 | fun | `zenithPairs` | `private fun zenithPairs(root: File, extrinsic: ExtrinsicConfig?): List<Pair<DoubleArray, DoubleArray>> {` |
-| 128 | class | `F` | `data class F(val meta: com.dsh.starpos.field.FrameMeta, val cam: com.dsh.starpos.astro.CameraIntrinsics, val f: com.dsh.starpos.field.LoadedFrame, val gast: Double)` |
+| 128 | class | `F` | `data class F(val meta: com.dsh.gyroharness.field.FrameMeta, val cam: com.dsh.gyroharness.astro.CameraIntrinsics, val f: com.dsh.gyroharness.field.LoadedFrame, val gast: Double)` |
 | 201 | fun | `residMean` | `fun residMean(bias: DoubleArray?): Double {` |
 
 ### `AccelCoverageTest.kt`
@@ -2255,7 +2255,7 @@
 | 行 | 类型 | 名称 | 声明 |
 |---:|---|---|---|
 | 19 | class | `ExtrinsicCompareTest` | `class ExtrinsicCompareTest {` |
-| 45 | fun | `fmt` | `fun fmt(p: Pair<com.dsh.starpos.field.FrameAnalysis, SolveChain.Result>?): String {` |
+| 45 | fun | `fmt` | `fun fmt(p: Pair<com.dsh.gyroharness.field.FrameAnalysis, SolveChain.Result>?): String {` |
 | 58 | fun | `solve` | `private fun solve(` |
 
 ### `ExtrinsicDebugTest.kt`
@@ -2280,7 +2280,7 @@
 | 23 | class | `ExtrinsicFromTwoBodyTest` | `class ExtrinsicFromTwoBodyTest {` |
 | 25 | fun | `projectRoot` | `private fun projectRoot(): File {` |
 | 34 | fun | `enu` | `private fun enu(alt: Double, az: Double): DoubleArray {` |
-| 57 | class | `F` | `data class F(val meta: com.dsh.starpos.field.FrameMeta, val cam: com.dsh.starpos.astro.CameraIntrinsics, val f: com.dsh.starpos.field.LoadedFrame, val gast: Double)` |
+| 57 | class | `F` | `data class F(val meta: com.dsh.gyroharness.field.FrameMeta, val cam: com.dsh.gyroharness.astro.CameraIntrinsics, val f: com.dsh.gyroharness.field.LoadedFrame, val gast: Double)` |
 
 ### `ExtrinsicLoadTest.kt`
 
@@ -2327,8 +2327,8 @@
 | 33 | fun | `enu` | `private fun enu(alt: Double, az: Double): DoubleArray {` |
 | 38 | fun | `mat3` | `private fun mat3(m: DoubleArray) = arrayOf(` |
 | 45 | fun | `fitDelta` | `private fun fitDelta(root: File, extrinsic: ExtrinsicConfig?): DoubleArray? {` |
-| 58 | class | `F` | `data class F(val meta: com.dsh.starpos.field.FrameMeta, val cam: com.dsh.starpos.astro.CameraIntrinsics, val f: com.dsh.starpos.field.LoadedFrame, val gast: Double)` |
-| 158 | fun | `resid` | `fun resid(a: com.dsh.starpos.field.SessionAnalysis): Double {` |
+| 58 | class | `F` | `data class F(val meta: com.dsh.gyroharness.field.FrameMeta, val cam: com.dsh.gyroharness.astro.CameraIntrinsics, val f: com.dsh.gyroharness.field.LoadedFrame, val gast: Double)` |
+| 158 | fun | `resid` | `fun resid(a: com.dsh.gyroharness.field.SessionAnalysis): Double {` |
 
 ### `ExtrinsicRejectTest.kt`
 
@@ -2461,7 +2461,7 @@
 | 行 | 类型 | 名称 | 声明 |
 |---:|---|---|---|
 | 20 | class | `HandEyeDiagnoseTest` | `class HandEyeDiagnoseTest {` |
-| 36 | class | `S` | `data class S(val m: com.dsh.starpos.field.FrameMeta, val rot: Array<DoubleArray>, val matched: Int)` |
+| 36 | class | `S` | `data class S(val m: com.dsh.gyroharness.field.FrameMeta, val rot: Array<DoubleArray>, val matched: Int)` |
 | 67 | fun | `mul` | `private fun mul(a: Array<DoubleArray>, b: Array<DoubleArray>): Array<DoubleArray> {` |
 | 175 | class | `S` | `data class S(val idx: Int, val rot: Array<DoubleArray>, val start: Long, val exp: Long)` |
 | 185 | fun | `solveWith` | `fun solveWith(midpoint: Boolean): Pair<Double, Pair<Int, Int>> {` |
@@ -2697,7 +2697,7 @@
 |---:|---|---|---|
 | 23 | class | `MoonSaturnPairTest` | `class MoonSaturnPairTest {` |
 | 25 | fun | `projectRoot` | `private fun projectRoot(): File {` |
-| 34 | fun | `angSep` | `private fun angSep(cam: com.dsh.starpos.astro.CameraIntrinsics, x1: Double, y1: Double, x2: Double, y2: Double): Double {` |
+| 34 | fun | `angSep` | `private fun angSep(cam: com.dsh.gyroharness.astro.CameraIntrinsics, x1: Double, y1: Double, x2: Double, y2: Double): Double {` |
 | 104 | fun | `altOf0` | `fun altOf0(x: Double, y: Double): Double {` |
 
 ### `MoonSaturnTest.kt`
@@ -2717,7 +2717,7 @@
 |---:|---|---|---|
 | 12 | class | `MoonTest` | `class MoonTest {` |
 | 64 | fun | `render` | `fun render(litTheta: Double, blur: Int = 0, occludeBand: Boolean = false): FloatArray {` |
-| 95 | fun | `obs` | `fun obs(lum: FloatArray): com.dsh.starpos.astro.MoonObservation {` |
+| 95 | fun | `obs` | `fun obs(lum: FloatArray): com.dsh.gyroharness.astro.MoonObservation {` |
 | 203 | fun | `costAt` | `fun costAt(lat: Double, lon: Double): Double {` |
 
 ### `MoonTripleSightTest.kt`
@@ -3050,7 +3050,7 @@
 |---:|---|---|---|
 | 26 | class | `TwoBodyHdrTest` | `class TwoBodyHdrTest {` |
 | 28 | fun | `projectRoot` | `private fun projectRoot(): File {` |
-| 57 | class | `FrameInfo` | `data class FrameInfo(val meta: com.dsh.starpos.field.FrameMeta, val cam: com.dsh.starpos.astro.CameraIntrinsics, val f: com.dsh.starpos.field.LoadedFrame, val gast: Double)` |
+| 57 | class | `FrameInfo` | `data class FrameInfo(val meta: com.dsh.gyroharness.field.FrameMeta, val cam: com.dsh.gyroharness.astro.CameraIntrinsics, val f: com.dsh.gyroharness.field.LoadedFrame, val gast: Double)` |
 
 ### `TwoBodyMultiSessionTest.kt`
 
@@ -3153,7 +3153,7 @@
 | 42 | fun | `matT` | `private fun matT(a: Array<DoubleArray>): Array<DoubleArray> =` |
 | 45 | fun | `extMatrix` | `private fun extMatrix(ext: ExtrinsicConfig): Array<DoubleArray> {` |
 | 59 | fun | `composedConfig` | `private fun composedConfig(old: ExtrinsicConfig, dtDeg: DoubleArray): ExtrinsicConfig {` |
-| 78 | fun | `resid` | `private fun resid(a: com.dsh.starpos.field.SessionAnalysis): Double {` |
+| 78 | fun | `resid` | `private fun resid(a: com.dsh.gyroharness.field.SessionAnalysis): Double {` |
 
 ### `WaterMirrorDiagTest.kt`
 
