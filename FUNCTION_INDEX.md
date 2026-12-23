@@ -554,6 +554,30 @@
 | 24 | fun | `analyze` | `fun analyze(rows: List<ImuRow>, anchorNs: Long, windowNs: Long = 750_000_000L): Info? {` |
 | 46 | fun | `meanUp` | `private fun meanUp(list: List<DoubleArray>): DoubleArray? {` |
 
+### `field/IntrinsicCalibrator.kt`
+
+| 行 | 类型 | 名称 | 声明 |
+|---:|---|---|---|
+| 21 | object | `IntrinsicCalibrator` | `object IntrinsicCalibrator {` |
+| 22 | class | `GrayFrame` | `data class GrayFrame(val width: Int, val height: Int, val luminance: FloatArray, val name: String = "")` |
+| 23 | class | `Result` | `data class Result(` |
+| 29 | class | `Outcome` | `data class Outcome(val result: Result? = null, val error: String? = null)` |
+| 31 | class | `Pt` | `private data class Pt(val x: Double, val y: Double)` |
+| 32 | class | `Blob` | `private data class Blob(val area: Int, val cx: Double, val cy: Double)` |
+| 34 | fun | `solve` | `fun solve(source: File, cols: Int = 9, rows: Int = 13, spacingMm: Double = 20.0): Outcome {` |
+| 63 | fun | `solveFrames` | `fun solveFrames(frames: List<GrayFrame>, cols: Int = 9, rows: Int = 13, spacingMm: Double = 20.0): Outcome {` |
+| 119 | fun | `detectGrid` | `private fun detectGrid(lum: FloatArray, w: Int, h: Int, cols: Int, rows: Int): List<Pt>? {` |
+| 185 | fun | `orderGrid` | `private fun orderGrid(pts: List<Pt>, cols: Int, rows: Int): List<Pt>? {` |
+| 202 | fun | `hist` | `fun hist(vals: List<Double>): Int {` |
+| 222 | fun | `clusterRows` | `private fun clusterRows(rp: List<Pt>, cols: Int, rows: Int): List<Int>? {` |
+| 247 | fun | `normalize` | `private fun normalize(points: List<Pt>): Pair<List<Pt>, Array<DoubleArray>> {` |
+| 259 | fun | `mul3` | `private fun mul3(a: Array<DoubleArray>, b: Array<DoubleArray>) = Array(3) { i ->` |
+| 263 | fun | `invNorm` | `private fun invNorm(T: Array<DoubleArray>): Array<DoubleArray> {` |
+| 273 | fun | `estimateHomography` | `private fun estimateHomography(obj: List<Pt>, img: List<Pt>): Array<DoubleArray>? {` |
+| 294 | fun | `zhangIntrinsics` | `private fun zhangIntrinsics(hs: List<Array<DoubleArray>>): DoubleArray? {` |
+| 336 | class | `Pose` | `private data class Pose(val r: Array<DoubleArray>, val t: DoubleArray)` |
+| 338 | fun | `poseFromHomography` | `private fun poseFromHomography(H: Array<DoubleArray>, fx: Double, fy: Double, cx: Double, cy: Double): Pose? {` |
+
 ### `field/JointSolver.kt`
 
 | 行 | 类型 | 名称 | 声明 |
@@ -1282,8 +1306,10 @@
 
 | 行 | 类型 | 名称 | 声明 |
 |---:|---|---|---|
-| 35 | fun | `CalibScreen` | `fun CalibScreen(` |
-| 313 | fun | `Btn` | `private fun Btn(label: String, color: Color, dark: Boolean = false, onClick: () -> Unit) {` |
+| 37 | fun | `CalibScreen` | `fun CalibScreen(` |
+| 350 | fun | `SingleBundleList` | `private fun SingleBundleList(` |
+| 384 | fun | `MultiBundleList` | `private fun MultiBundleList(` |
+| 418 | fun | `Btn` | `private fun Btn(label: String, color: Color, dark: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {` |
 
 ### `ui/CleanupScreen.kt`
 
@@ -1654,57 +1680,60 @@
 | 117 | fun | `lockNeedleToResult` | `private fun lockNeedleToResult() {` |
 | 135 | fun | `unlockNeedle` | `private fun unlockNeedle() {` |
 | 189 | class | `SolveOutcome` | `private class SolveOutcome(` |
-| 220 | fun | `evalStarVertical` | `private fun evalStarVertical() {` |
-| 289 | fun | `writeStarVertical` | `private fun writeStarVertical(): String {` |
-| 360 | fun | `onCreate` | `override fun onCreate(savedInstanceState: Bundle?) {` |
-| 814 | fun | `onSurfaceTextureAvailable` | `override fun onSurfaceTextureAvailable(surface: SurfaceTexture, width: Int, height: Int) {` |
-| 821 | fun | `onSurfaceTextureSizeChanged` | `override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) = Unit` |
-| 822 | fun | `onSurfaceTextureDestroyed` | `override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean = true` |
-| 823 | fun | `onSurfaceTextureUpdated` | `override fun onSurfaceTextureUpdated(surface: SurfaceTexture) = Unit` |
-| 827 | fun | `onResume` | `override fun onResume() {` |
-| 832 | fun | `onPause` | `override fun onPause() {` |
-| 840 | fun | `onStop` | `override fun onStop() {` |
-| 845 | fun | `onDestroy` | `override fun onDestroy() {` |
-| 855 | fun | `registerSensors` | `private fun registerSensors() {` |
-| 869 | fun | `onSensorChanged` | `override fun onSensorChanged(event: SensorEvent) {` |
-| 939 | fun | `onAccuracyChanged` | `override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit` |
-| 943 | fun | `onPress` | `private fun onPress() {` |
-| 947 | fun | `openCapturePage` | `private fun openCapturePage(plumb: Boolean = false, intrinsic: Boolean = false) {` |
-| 958 | fun | `bundleDir` | `private fun bundleDir(): File = File(getExternalFilesDir(null) ?: filesDir, "sessions")` |
-| 960 | fun | `refreshBundles` | `private fun refreshBundles() {` |
-| 967 | fun | `solveLatestBundle` | `private fun solveLatestBundle() {` |
-| 978 | fun | `solveBundle` | `private fun solveBundle(zip: File, onDone: ((StarFix.Result?, String?) -> Unit)? = null) {` |
-| 1004 | fun | `frameUtc` | `fun frameUtc(fr: com.dsh.starpos.field.FrameAnalysis): Long =` |
-| 1021 | fun | `upFor` | `fun upFor(fr: com.dsh.starpos.field.FrameAnalysis): DoubleArray? {` |
-| 1263 | fun | `solveSelectedBundles` | `private fun solveSelectedBundles() {` |
-| 1323 | fun | `exportJointReport` | `private fun exportJointReport(): String {` |
-| 1346 | fun | `calibSummaryText` | `private fun calibSummaryText(): String = deviceCalib?.let {` |
-| 1353 | fun | `gyroBiasText` | `private fun gyroBiasText(): String {` |
-| 1362 | fun | `accelBiasText` | `private fun accelBiasText(): String {` |
-| 1371 | fun | `startSixFace` | `private fun startSixFace() {` |
-| 1448 | fun | `continueSixFace` | `private fun continueSixFace() {` |
-| 1476 | fun | `syncGnssTime` | `private fun syncGnssTime() {` |
-| 1523 | fun | `recordClockSync` | `private fun recordClockSync(offsetMs: Long) {` |
-| 1533 | fun | `syncNtp` | `private fun syncNtp() {` |
-| 1558 | fun | `runTwoBodyFit` | `private fun runTwoBodyFit() {` |
-| 1604 | fun | `writeTwoBodyExtrinsic` | `private fun writeTwoBodyExtrinsic(): String {` |
-| 1640 | fun | `startImuCalib` | `private fun startImuCalib() {` |
-| 1669 | fun | `runExtrinsicOnLatest` | `private fun runExtrinsicOnLatest() {` |
-| 1710 | fun | `applyExtrinsicConfig` | `private fun applyExtrinsicConfig(cfg: com.dsh.starpos.field.ExtrinsicConfig, forced: Boolean): String {` |
-| 1724 | fun | `confirmPendingExtrinsic` | `private fun confirmPendingExtrinsic() {` |
-| 1732 | fun | `cancelPendingExtrinsic` | `private fun cancelPendingExtrinsic() {` |
-| 1741 | fun | `logText` | `private fun logText(): String = com.dsh.starpos.android.DiagLog.tail(120).joinToString("\n")` |
-| 1744 | fun | `exportDiagLog` | `private fun exportDiagLog(): String = runCatching {` |
-| 1757 | fun | `hubStatuses` | `private fun hubStatuses(): List<HubStatus> = listOf(` |
-| 1776 | fun | `openStarPreview` | `private fun openStarPreview() {` |
-| 1780 | fun | `fillLocationFromSystem` | `private fun fillLocationFromSystem() {` |
-| 1796 | fun | `saveCaptureParams` | `private fun saveCaptureParams() {` |
-| 1810 | fun | `headingElevationDeg` | `private fun headingElevationDeg(upCam: DoubleArray): Double {` |
-| 1818 | fun | `syncSnapshotContext` | `private fun syncSnapshotContext() {` |
-| 1827 | fun | `applySite` | `private fun applySite(la: Double, lo: Double, name: String?) {` |
-| 1837 | fun | `addSite` | `private fun addSite(name: String, lat: Double, lon: Double) {` |
-| 1849 | fun | `deleteSite` | `private fun deleteSite(s: com.dsh.starpos.field.SiteEntry) {` |
-| 1855 | fun | `importSites` | `private fun importSites(text: String) {` |
+| 226 | fun | `evalStarVertical` | `private fun evalStarVertical() {` |
+| 295 | fun | `writeStarVertical` | `private fun writeStarVertical(): String {` |
+| 366 | fun | `onCreate` | `override fun onCreate(savedInstanceState: Bundle?) {` |
+| 848 | fun | `onSurfaceTextureAvailable` | `override fun onSurfaceTextureAvailable(surface: SurfaceTexture, width: Int, height: Int) {` |
+| 855 | fun | `onSurfaceTextureSizeChanged` | `override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) = Unit` |
+| 856 | fun | `onSurfaceTextureDestroyed` | `override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean = true` |
+| 857 | fun | `onSurfaceTextureUpdated` | `override fun onSurfaceTextureUpdated(surface: SurfaceTexture) = Unit` |
+| 861 | fun | `onResume` | `override fun onResume() {` |
+| 868 | fun | `onPause` | `override fun onPause() {` |
+| 876 | fun | `onStop` | `override fun onStop() {` |
+| 881 | fun | `onDestroy` | `override fun onDestroy() {` |
+| 891 | fun | `registerSensors` | `private fun registerSensors() {` |
+| 905 | fun | `onSensorChanged` | `override fun onSensorChanged(event: SensorEvent) {` |
+| 975 | fun | `onAccuracyChanged` | `override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit` |
+| 979 | fun | `onPress` | `private fun onPress() {` |
+| 983 | fun | `openCapturePage` | `private fun openCapturePage(plumb: Boolean = false, intrinsic: Boolean = false) {` |
+| 994 | fun | `bundleDir` | `private fun bundleDir(): File = File(getExternalFilesDir(null) ?: filesDir, "sessions")` |
+| 996 | fun | `refreshBundles` | `private fun refreshBundles() {` |
+| 1003 | fun | `solveLatestBundle` | `private fun solveLatestBundle() {` |
+| 1014 | fun | `solveBundle` | `private fun solveBundle(zip: File, onDone: ((StarFix.Result?, String?) -> Unit)? = null) {` |
+| 1040 | fun | `frameUtc` | `fun frameUtc(fr: com.dsh.starpos.field.FrameAnalysis): Long =` |
+| 1057 | fun | `upFor` | `fun upFor(fr: com.dsh.starpos.field.FrameAnalysis): DoubleArray? {` |
+| 1299 | fun | `solveSelectedBundles` | `private fun solveSelectedBundles() {` |
+| 1359 | fun | `exportJointReport` | `private fun exportJointReport(): String {` |
+| 1382 | fun | `calibSummaryText` | `private fun calibSummaryText(): String = deviceCalib?.let {` |
+| 1389 | fun | `gyroBiasText` | `private fun gyroBiasText(): String {` |
+| 1398 | fun | `accelBiasText` | `private fun accelBiasText(): String {` |
+| 1407 | fun | `startSixFace` | `private fun startSixFace() {` |
+| 1484 | fun | `continueSixFace` | `private fun continueSixFace() {` |
+| 1512 | fun | `syncGnssTime` | `private fun syncGnssTime() {` |
+| 1559 | fun | `recordClockSync` | `private fun recordClockSync(offsetMs: Long) {` |
+| 1569 | fun | `syncNtp` | `private fun syncNtp() {` |
+| 1594 | fun | `runTwoBodyFit` | `private fun runTwoBodyFit() {` |
+| 1640 | fun | `writeTwoBodyExtrinsic` | `private fun writeTwoBodyExtrinsic(): String {` |
+| 1676 | fun | `startImuCalib` | `private fun startImuCalib() {` |
+| 1706 | fun | `manifestNote` | `private fun manifestNote(file: File): String {` |
+| 1721 | fun | `isIntrinsicCalibZip` | `private fun isIntrinsicCalibZip(file: File): Boolean {` |
+| 1727 | fun | `runExtrinsicOn` | `private fun runExtrinsicOn(zipName: String) {` |
+| 1770 | fun | `runIntrinsicOn` | `private fun runIntrinsicOn(zipName: String) {` |
+| 1820 | fun | `applyExtrinsicConfig` | `private fun applyExtrinsicConfig(cfg: com.dsh.starpos.field.ExtrinsicConfig, forced: Boolean): String {` |
+| 1834 | fun | `confirmPendingExtrinsic` | `private fun confirmPendingExtrinsic() {` |
+| 1842 | fun | `cancelPendingExtrinsic` | `private fun cancelPendingExtrinsic() {` |
+| 1851 | fun | `logText` | `private fun logText(): String = com.dsh.starpos.android.DiagLog.tail(120).joinToString("\n")` |
+| 1854 | fun | `exportDiagLog` | `private fun exportDiagLog(): String = runCatching {` |
+| 1867 | fun | `hubStatuses` | `private fun hubStatuses(): List<HubStatus> = listOf(` |
+| 1886 | fun | `openStarPreview` | `private fun openStarPreview() {` |
+| 1890 | fun | `fillLocationFromSystem` | `private fun fillLocationFromSystem() {` |
+| 1906 | fun | `saveCaptureParams` | `private fun saveCaptureParams() {` |
+| 1920 | fun | `headingElevationDeg` | `private fun headingElevationDeg(upCam: DoubleArray): Double {` |
+| 1928 | fun | `syncSnapshotContext` | `private fun syncSnapshotContext() {` |
+| 1937 | fun | `applySite` | `private fun applySite(la: Double, lo: Double, name: String?) {` |
+| 1947 | fun | `addSite` | `private fun addSite(name: String, lat: Double, lon: Double) {` |
+| 1959 | fun | `deleteSite` | `private fun deleteSite(s: com.dsh.starpos.field.SiteEntry) {` |
+| 1965 | fun | `importSites` | `private fun importSites(text: String) {` |
 
 ### `harness/GyroHarnessSession.kt`
 
@@ -1966,7 +1995,7 @@
 | 57 | fun | `scanFiles` | `fun scanFiles(` |
 | 115 | fun | `toObs` | `fun toObs(samples: List<Sample>): List<TwoBodyCalib.Obs> =` |
 
-主工程合计：**1363** 个声明（fun 1089 / 类型 274）。
+主工程合计：**1387** 个声明（fun 1106 / 类型 281）。
 
 ## 测试与离线工具附录（app/src/test/kotlin）
 
@@ -2451,6 +2480,15 @@
 |---:|---|---|---|
 | 15 | class | `ImuShakeTest` | `class ImuShakeTest {` |
 | 17 | fun | `row` | `private fun row(tNs: Long, ax: Double, ay: Double, az: Double, gyro: Double = 0.002): ImuRow =` |
+
+### `IntrinsicCalibratorTest.kt`
+
+| 行 | 类型 | 名称 | 声明 |
+|---:|---|---|---|
+| 13 | class | `IntrinsicCalibratorTest` | `class IntrinsicCalibratorTest {` |
+| 14 | fun | `rot` | `private fun rot(rx: Double, ry: Double, rz: Double): Array<DoubleArray> {` |
+| 19 | fun | `mul` | `fun mul(a: Array<DoubleArray>, b: Array<DoubleArray>) = Array(3) { i -> DoubleArray(3) { j -> (0..2).sumOf { a[i][it] * b[it][j] } } }` |
+| 23 | fun | `makeFrames` | `private fun makeFrames(w: Int = 1600, h: Int = 1200, cols: Int = 9, rows: Int = 13, spacing: Double = 20.0,` |
 
 ### `IntrinsicsChainTest.kt`
 
@@ -3114,5 +3152,5 @@
 |---:|---|---|---|
 | 16 | class | `ZenithFrameTest` | `class ZenithFrameTest {` |
 
-测试/离线工具附录合计：**459** 个声明（fun 287 / 类型 172）。
-全库合计：**1822** 个声明。
+测试/离线工具附录合计：**463** 个声明（fun 290 / 类型 173）。
+全库合计：**1850** 个声明。

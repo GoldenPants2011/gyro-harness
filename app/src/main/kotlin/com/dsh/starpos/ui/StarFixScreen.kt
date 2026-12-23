@@ -351,9 +351,9 @@ fun StarFixScreen(
                         lineHeight = 12.sp,
                     )
                 }
+                // 关闭/不可用时仍然显示不依赖 GPS 的天体相互角距；方位/高度参考仅在 GPS 开启可用时显示。
+                state.aimPairs.forEach { Text("★ $it", color = AppOk, fontSize = 11.sp) }
                 if (state.aimGpsOn && state.aimGpsUsable) {
-                    // GPS 开启：未定位时先给不依赖 GPS 的相互角距；实时定位后给高度/方位参考。
-                    state.aimPairs.forEach { Text("★ $it", color = AppOk, fontSize = 11.sp) }
                     state.aimBodies.forEach { Text("· $it", color = AppDim, fontSize = 10.sp) }
                 }
                 val intr = state.intrinsics

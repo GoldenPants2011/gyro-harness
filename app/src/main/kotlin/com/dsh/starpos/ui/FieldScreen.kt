@@ -551,11 +551,11 @@ fun FieldScreen(
                         modifier = Modifier.padding(top = 1.dp),
                     )
                 }
+                // 关闭/不可用时仍然显示不依赖 GPS 的天体相互角距；方位/高度参考仅在 GPS 开启可用时显示。
+                if (state.aimPairs.isNotEmpty()) {
+                    state.aimPairs.forEach { p -> Text("★ $p", color = FieldOk, fontSize = 12.sp) }
+                }
                 if (state.aimGpsOn && state.aimGpsUsable) {
-                    // GPS 开启：未定位时先给不依赖 GPS 的相互角距；实时定位后给高度/方位参考。
-                    if (state.aimPairs.isNotEmpty()) {
-                        state.aimPairs.forEach { p -> Text("★ $p", color = FieldOk, fontSize = 12.sp) }
-                    }
                     state.aimBodies.forEach { b -> Text("· $b", color = Color(0xFF9AA5B8), fontSize = 11.sp) }
                 }
                 run {

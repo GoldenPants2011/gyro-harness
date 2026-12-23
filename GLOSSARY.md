@@ -7,7 +7,7 @@
 3. **IMU / 相机 / 标定 / 解算术语**（§3）
 4. **业务、界面、数据与发布术语**（§4）
 5. **核心函数/类词汇表（人工整理）**（§5）
-6. **全量函数/类型符号词汇表**：[GLOSSARY_SYMBOLS.md](GLOSSARY_SYMBOLS.md) 由 `tools/build_function_index.py` 对**所有** `fun/class/object/interface` 声明提取 KDoc 摘要生成（主工程 1360 个 + 测试/离线工具 459 个）；逐条按文件/行号/签名/声明查看 [FUNCTION_INDEX.md](FUNCTION_INDEX.md)。
+6. **全量函数/类型符号词汇表**：[GLOSSARY_SYMBOLS.md](GLOSSARY_SYMBOLS.md) 由 `tools/build_function_index.py` 对**所有** `fun/class/object/interface` 声明提取 KDoc 摘要生成（主工程 1387 个 + 测试/离线工具 463 个）；逐条按文件/行号/签名/声明查看 [FUNCTION_INDEX.md](FUNCTION_INDEX.md)。
 
 > 说明：`GLOSSARY_SYMBOLS.md` 中未写 KDoc 的条目摘要为「—」，以 [FUNCTION_INDEX.md](FUNCTION_INDEX.md) 的声明与源码行号为准；本文件 §5 是人工维护的核心 API 速查。
 
@@ -164,8 +164,12 @@
 | 采集页（FieldScreen）/ 完整采集页 | 相机预览、参数、预检、标定采集（外参/内参/垂线/点阵/日月计数）、打包导出。 |
 | 采集包与解算（全屏弹窗） | 星图页「采集包与解算」打开的全屏 Dialog（`BundleSheet`）：顶部数据包类型并列图标多选筛选，列表多选采集包后单包解算/联解，可校时/刷新/导出报告；`会话` 页同样带类型筛选。 |
 | 数据包类型筛选（PackageTypeFilter） | `PackageTypeFilterRow`：星光 ★ / 太阳 ☀ / 月亮 ☾ / 外参 ⚙ / 标定 ▦ / 旧版 ○ 并列图标，小方框为多选标记；可多选、可「全选」恢复；类型由 `SessionJointAnalyzer.kindOf(file)` 按文件名前缀分类。 |
-| 系统 GPS 实时状态（aimGps*） | 对准辅助每 500 ms 刷新：GPS 关闭→「已关闭（或不可用）」且暂停高度/方位参考；开启但无权限→不可用；开启等待卫星定位→先给出不依赖 GPS 的天体相互角距；获得可信实时定位→相互角距 + 高度/方位参考。 |
+| 系统 GPS 实时状态（aimGps*） | 对准辅助每 500 ms 刷新：GPS 关闭/不可用→提示并暂停高度/方位参考，**仍给出不依赖 GPS 的天体相互角距**；开启等待卫星定位→同样给互角距；获得可信实时定位→相互角距 + 高度/方位参考（方位）。 |
+| 相机视场对角固定值 | 各对天体说明里的「相机视场对角固定 82°」是当前相机的**视场对角线**（同一相机/同一内参下固定，不随天体对变化）；每对天体自己的角距是前面的「角距 XX°」。判断可同框：角距 ≤0.75×视场对角=可同框；0.75–1.0=仅对角线边缘可同框；>1.0=接近/超出视场。 |
 | 对准辅助 | 磁罗盘粗对准：机头方位/俯仰、系统 GPS 状态、天体相互角距（同框/视场判断）、实时高度/方位参考、可见星数估计（Bortle）。 |
+| 标定页外参/内参列表 | 外参卡自动筛选 `ext-` 星光手眼外参包；内参卡自动筛选 `cal-` 点阵内参包（按 session.json note 排除 `PLUMB_CALIBRATION`/`DOTGRID_CALIBRATION` 非星空外参包）；单选后各自独立「解算所选外参包 / 解算所选内参包」。 |
+| 机内内参解算（IntrinsicCalibrator） | 纯 Kotlin 点阵内参：41×41 自适应阈值暗点连通域 → 最近邻方向直方图行聚类成 9×13 点阵 → Hartley 归一化 DLT 单应 → Zhang 闭式（零倾斜/零畸变针孔 fx/fy/cx/cy）→ 单应姿态分解重投影 RMS；RAW16 自动 ×2 写入 `calibration-cam<镜头>.json`。与桌面 OpenCV 完整畸变标定的差别。 |
+| 星垂/两体列表固定按钮 | 包列表限制最大高度（星垂 170dp、两体 150dp、外参 150dp、内参 140dp）并在卡片内独立 verticalScroll；「评估星垂/写入评估值」等按钮在列表滚动区之外，不随列表滑动。 |
 | 会话 / 采集包与解算 | 本地 sessions zip 管理、重命名/导出/分享/清理；多选联解/报告导出（Results/Sessions 组件）。 |
 | 参考 GNSS 对照 | 同一帧同一标定只换站点（当前站点 vs 包内可信 GNSS 站点），显示 Δ真北/ΔUTC；只认 trusted GPS/synthetic。 |
 | 竖持警告 / 退化 | 拍摄仰角大（机头 +Y 靠近天顶），机头方位敏感；自动禁用北向指示并提示。结果过期（>5min/旧包）标“方位已退化，不可锁定”。 |
@@ -236,6 +240,10 @@
 | `PackageTypeFilter.kt`（`PackageTypeOption` / `PACKAGE_TYPE_OPTIONS` / `PACKAGE_TYPE_KEYS` / `packageTypeLabel` / `PackageTypeFilterRow`） | 采集包/解算界面数据包类型筛选组件（并列图标、可多重勾选）。 |
 | `StarFixDialogs.BundleSheet` / `SessionJointAnalyzer.kindOf` / `Storage.kindOf` | 全屏采集包与解算弹窗；按文件名前缀（sun-/moon-/star-/ext-/cal-/其它）分类采集包。 |
 | `FieldSessionController.State.aimGpsOn / aimGpsUsable / aimGpsReady / aimGpsStatus`；`FieldSessionController.updateAim` | 对准辅助实时 GPS 状态与文本（系统 provider 开/关 + 定位权限 + 可信 GPS/GNSS 实时定位），500 ms 更新；仅 `bestTrustedLive(120s)` 用于高度/方位，关闭 GPS 时不用旧定位。 |
+| `IntrinsicCalibrator`（`solve` / `solveFrames` / `GrayFrame` / `Result` / `Outcome` / `detectGrid` / `orderGrid` / `estimateHomography` / `zhangIntrinsics` / `poseFromHomography`） | 机内点阵内参解算；`solve(zip)` 读 `capture.mode=raw16` 自动 ×2；`solveFrames` 可直接用灰度帧测试；SVD 使用 Commons Math3。 |
+| `CalibScreen` 的 `extBundles/extSelected/onSolveExtrinsic/extrinsicSolveText`、`intrinsicBundles/intrinsicSelected/onSolveIntrinsic/intrinsicSolveText`；`SingleBundleList` / `MultiBundleList` | 标定页外参/内参自动筛选列表与独立解算按钮；`MultiBundleList` 用于两体/星垂的固定高度独立滚动列表（按钮在外面）。 |
+| `GyroHarnessActivity.isIntrinsicCalibZip` / `manifestNote` / `runExtrinsicOn` / `runIntrinsicOn` | 读 zip 中 session.json note 分类点阵内参包（带缓存）；按所选包解算外参（沿用 3° 门闸/二次确认/冻结保护）或内参（写 calibration-camX.json 并 refreshPreflight）。 |
+| `IntrinsicCalibratorTest` | 合成 9×13 点阵 12 视角自检：fx/fy/cx/cy、重投影 RMS（默认测试集新增 1 个测试）。 |
 
 ---
 

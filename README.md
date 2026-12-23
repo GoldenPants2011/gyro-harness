@@ -1,6 +1,6 @@
 # 北辰星图（Gyro Harness）· 星图定北 / 盲对时 / 天文与 IMU 标定
 
-> 包名：**`com.dsh.gyroharness`** · 版本：**1.64.1（versionCode 149，本地修改版；GitHub 已发布 1.64.0/148）** · minSdk 30 / targetSdk 37
+> 包名：**`com.dsh.gyroharness`** · 版本：**1.64.2（versionCode 150，本地修改版；GitHub 已发布 1.64.0/148）** · minSdk 30 / targetSdk 37
 > 入口：`com.dsh.starpos.harness.GyroHarnessActivity` · 开源许可：**GPL-3.0-or-later**（见 [LICENSE](LICENSE)）
 > 关键词：星图定北、盲对时、经纬度解算、电子罗盘、IMU 标定、DE440s、HYG 星表、离线评测
 
@@ -28,7 +28,7 @@
 - 支持**星图盲对时 + 真北**、**太阳法 / 月亮法**（盘心/亮部拟合与日月高度模型）；`SunFix/MoonFix` 在没有星解的日月帧上会回退 `FieldAnalyzer.gravityAt` 求天顶。
 - 固定内置 **NASA/JPL DE440s**（太阳/月亮/行星统一星历；32.7 MB，首次启动自动复制校验；缺失回退旧 Meeus/根数模型）；默认 **hybrid 星表**（HYG v4.1 自行传播到 J2026.5，按拍摄时刻继续传播），J2000/J2016；三套星表均内置。
 - 站点与对准：当前站点/常用站点（导入文本/JSON）、GNSS 参考对照（同一帧只换站点坐标）；NTP 对时；`utcExposureMidMs` 曝光中点修正 UTC；重力窗口锚定曝光中点+陀螺补偿。
-- **对准辅助实时跟随系统 GPS**：系统 GPS 关闭/无权限（不可用）时即时提示并暂停高度/方位参考；开启但尚未定位时给出不依赖 GPS 的天体相互角距；获得可信卫星实时定位后给出互角距与高度/方位参考。`站点与对准` 默认展开。
+- **对准辅助实时跟随系统 GPS**：系统 GPS 关闭/无权限（不可用）时即时提示，只暂停方位/高度参考，**仍给出不依赖 GPS 的天体相互角距**；开启等待定位时同样给互角距，获得可信卫星实时定位后给互角距 + 高度/方位参考。各对天体的「相机视场对角固定 82°」是同一相机视场参数，对与对之间不同的是各自角距。`站点与对准` 默认展开。
 - 「星图」页顶部状态条：**预检 / GNSS 真值 / 标定 / 天顶误差示意**。天顶误差示意是独立全屏 overlay，打开后底部主标签隐藏。
 
 ### 1.4 标定（设置 → 标定）
@@ -37,6 +37,8 @@
 - **两体天顶拟合 / 星垂评估**：日月高度残差法 + 星图天顶法（ICRS→TOD、光行/折射/重力中点补偿）；按外参指纹联动。
 - **成对 Profile 管理/切换**：外参 + 星垂绑定为 profile，可冻结/新星垂拟合/切换；默认解算使用当前 active profile（旧包内历史标定快照不覆盖当前配置；跨终端复核另议）。
 - **内参标定（点阵）**：内置可导出打印的 A4 点阵图（9×13 点、20 mm 间距、117 点；PDF 第 1 页纯点阵可打印、PNG 300 dpi），一键导出 PDF/PNG 到 `下载/StarPosition` 或打开/打印；「开始内参标定（采集 12 帧）」进入采集页手动逐帧采集（AE/AF 自动）；桌面 `tools/calibrate_intrinsics.py` 求解 `calibration.json`，外部私有目录优先读取。
+- **外参/内参独立列表 + 解算**：标定页外参卡只列出 `ext-` 星光手眼包，内参卡只列出 `cal-` 点阵内参包（按 session.json note 排除 PLUMB/DOTGRID 非星空外参包）；选中后分别点「解算所选外参包」「解算所选内参包」。内参解算为机内实现（点阵检测 + 单应 + Zhang 闭式，零畸变针孔 fx/fy/cx/cy；≥4 帧、重投影 rms≤8 px 才写入 `calibration-cam<镜头>.json`；raw16 自动 ×2）；需要完整畸变系数仍可用桌面 Python/OpenCV。
+- 两体天顶与星垂评估的候选包列表固定最大高度、**列表独立滚动**；星垂底部「评估星垂 / 写入评估值」按钮固定在列表下方，不随采集包列表滑动。
 - 当前 cam0 有 Android Camera2 硬件 `calibration` 内参（4096×3072：fx/fy/cx/cy，`LENS_DISTORTION` 为 0），历史验证其畸变对星光匹配影响很小；其它 cam 未验证。仅模组维修/更换、对焦异常或来源非 calibration 才需点阵重标。
 
 ### 1.5 诊断与数据
@@ -54,11 +56,11 @@
 ```powershell
 . <你的工具链>/env.ps1               # 激活 JDK21 / Android SDK / Gradle（按本机安装位置调整）
 cd gyro-harness
-.\gradlew.bat :app:assembleDebug    # -> app/build/outputs/apk/debug/gyroharness-1.64.1-debug.apk
+.\gradlew.bat :app:assembleDebug    # -> app/build/outputs/apk/debug/gyroharness-1.64.2-debug.apk
 .\gradlew.bat :app:testDebugUnitTest
 ```
 
-- 默认快测试约 **89 suites / 235 tests**（约 1 分钟；包含算法/回归/核心真机样例；full analysis 诊断类默认排除，用 `-PfullAnalysis=true --tests "com.dsh.starpos.XxxTest"` 单独跑）。
+- 默认快测试约 **90 suites / 236 tests**（约 1 分钟；包含算法/回归/核心真机样例与内参合成自检；full analysis 诊断类默认排除，用 `-PfullAnalysis=true --tests "com.dsh.starpos.XxxTest"` 单独跑）。
 - 其它 Gradle 任务：`:app:offlineEval -PofflineConfig=<config.txt>`（PC 离线批量评测 CLI，见 §4）；`:app:assembleRelease`（release 签名，见 §5）；`lint` 可按需运行。
 
 ### 发布签名（release）
@@ -76,7 +78,7 @@ storeType=PKCS12
 
 ```powershell
 .\gradlew.bat :app:assembleRelease
-# -> app/build/outputs/apk/release/gyroharness-1.64.1-release.apk
+# -> app/build/outputs/apk/release/gyroharness-1.64.2-release.apk
 ```
 
 - 当前开发密钥：**RSA 4096**，`SHA384withRSA`，别名 `gyroharness-release`，有效期 **10000 天**（2026-12-24 → 2054-05-11），证书 SHA-256：`D2:F7:52:90:41:68:38:D4:F0:2F:CF:AF:5B:95:FF:1F:E8:D4:24:F2:F5:DB:EF:4E:96:41:62:F7:FE:29:AA:E7`。**keystore 与密码同样要在项目外备份；丢失将无法更新已发布应用。**

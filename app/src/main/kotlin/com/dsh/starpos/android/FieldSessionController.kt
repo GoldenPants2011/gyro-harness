@@ -362,7 +362,7 @@ class FieldSessionController(private val context: Context) {
                 }
                 pairs.add("%s + %s：角距 %.1f°%s ← %s".format(
                     a.name, b.name, sep,
-                    if (fov != null) "（视场对角 %.0f°）".format(fov) else "",
+                    if (fov != null) "（相机视场对角固定 %.0f°）".format(fov) else "",
                     label,
                 ))
             }
@@ -376,7 +376,7 @@ class FieldSessionController(private val context: Context) {
                 }
                 pairs.add("%s + %s：角距 %.1f°%s ← %s".format(
                     a.name, b.name, sep,
-                    if (fov != null) "（视场对角 %.0f°）".format(fov) else "",
+                    if (fov != null) "（相机视场对角固定 %.0f°）".format(fov) else "",
                     label,
                 ))
             }
@@ -390,10 +390,10 @@ class FieldSessionController(private val context: Context) {
             )
         }
         val aimNote = when {
-            !providerOn -> "高度/方位参考暂停；打开系统 GPS 后自动恢复。"
-            !permOk -> "高度/方位参考暂停；请授予定位权限（精确/大致均可）后自动恢复。"
-            fix == null -> "等待卫星定位… 先给出不依赖 GPS 的天体相互角距。"
-            else -> "给出天体相互角距，以及高度/方位参考。"
+            !providerOn -> "高度/方位参考暂停；仍显示不依赖 GPS 的天体相互角距，打开系统 GPS 后自动恢复方位。"
+            !permOk -> "高度/方位参考暂停；仍显示天体相互角距，授予定位权限（精确/大致均可）后自动恢复方位。"
+            fix == null -> "等待卫星定位… 当前仅显示相互角距；定位后自动给出方位/高度参考。"
+            else -> "相互角距 + 方位/高度参考（系统 GPS 实时定位）。"
         }
         var mirrorInfo = ""
         var mirrorMarks: List<PreviewMark> = emptyList()
@@ -2113,7 +2113,6 @@ class FieldSessionController(private val context: Context) {
         scope.cancel()
     }
 }
-
 
 
 

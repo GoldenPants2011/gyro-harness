@@ -216,6 +216,12 @@ class GyroHarnessActivity : ComponentActivity(), SensorEventListener, TextureVie
     private var svLastResult: StarVerticalFit.Result? = null
     /** 星图天顶法（star-positioning StarVerticalTool.fit 移植，含 ICRS→TOD 岁差修复）。 */
     private var svLastStarResult: StarZenithFit.Result? = null
+    // ---- 标定页：外参/内参独立解算列表 ----
+    private val extSelectedBundle = mutableStateOf<String?>(null)
+    private val intrinsicSelectedBundle = mutableStateOf<String?>(null)
+    private val extrinsicSolveText = mutableStateOf<String?>(null)
+    private val intrinsicSolveText = mutableStateOf<String?>(null)
+    private val bundleNoteCache = java.util.concurrent.ConcurrentHashMap<String, String>()
 
     private fun evalStarVertical() {
         svEvalText.value = "评估中…"
@@ -552,6 +558,7 @@ class GyroHarnessActivity : ComponentActivity(), SensorEventListener, TextureVie
                                 onOpenCalib = {
                                     // 先刷新预检：读取相机硬件 LENS_INTRINSIC_CALIBRATION（source=calibration）
                                     runCatching { fieldCtrl.refreshPreflight(fieldState.value.clock) }
+                                    refreshBundles()
                                     mode.value = 6
                                 },
                                 onOpenNorth = { mode.value = 1 },
@@ -565,7 +572,24 @@ class GyroHarnessActivity : ComponentActivity(), SensorEventListener, TextureVie
                                 onExportLog = { exportDiagLog() },
                             )
 
-                            6 -> CalibScreen(
+                            6 -> {
+                                val extNames = remember(bundles.value) {
+                                    bundles.value.filter { it.name.startsWith("ext-") }.map { it.name }
+                                }
+                                val intrinsicNames = remember(bundles.value) {
+                                    bundles.value.filter { isIntrinsicCalibZip(it) }.map { it.name }
+                                }
+                                LaunchedEffect(extNames) {
+                                    if (extSelectedBundle.value == null || extSelectedBundle.value !in extNames) {
+                                        extSelectedBundle.value = extNames.firstOrNull()
+                                    }
+                                }
+                                LaunchedEffect(intrinsicNames) {
+                                    if (intrinsicSelectedBundle.value == null || intrinsicSelectedBundle.value !in intrinsicNames) {
+                                        intrinsicSelectedBundle.value = intrinsicNames.firstOrNull()
+                                    }
+                                }
+                                CalibScreen(
                                 accelBiasText = accelBiasText(),
                                 gyroBiasText = gyroBiasText(),
                                 extrinsicText = deviceCalib?.extrinsic?.angleDeg?.let { "%.2f°".format(it) } ?: "未加载",
@@ -576,10 +600,14 @@ class GyroHarnessActivity : ComponentActivity(), SensorEventListener, TextureVie
                                 onStartImu = { startImuCalib() },
                                 onCancelImu = { imuCalibJob?.cancel(); imuCollecting.value = false; imuResult.value = "已取消" },
                                 onOpenCapture = { openCapturePage() },
-                                onRunExtrinsic = { runExtrinsicOnLatest() },
                                 pendingExtrinsic = pendingExtrinsic.value,
                                 onConfirmExtrinsic = { confirmPendingExtrinsic() },
                                 onCancelExtrinsic = { cancelPendingExtrinsic() },
+                                extBundles = extNames,
+                                extSelected = extSelectedBundle.value,
+                                onSelectExtBundle = { extSelectedBundle.value = it },
+                                onSolveExtrinsic = { name -> runExtrinsicOn(name) },
+                                extrinsicSolveText = extrinsicSolveText.value,
                                 twoBodyText = twoBodyText.value,
                                 onRunTwoBody = { runTwoBodyFit() },
                                 onWriteTwoBody = { imuResult.value = writeTwoBodyExtrinsic() },
@@ -616,7 +644,13 @@ class GyroHarnessActivity : ComponentActivity(), SensorEventListener, TextureVie
                                 } ?: "正在读取相机 calibration（若未显示，打开一次星图/采集页后返回）",
                                 onStartIntrinsicCapture = { openCapturePage(intrinsic = true) },
                                 onStartPlumbCapture = { openCapturePage(plumb = true) },
+                                intrinsicBundles = intrinsicNames,
+                                intrinsicSelected = intrinsicSelectedBundle.value,
+                                onSelectIntrinsicBundle = { intrinsicSelectedBundle.value = it },
+                                onSolveIntrinsic = { name -> runIntrinsicOn(name) },
+                                intrinsicSolveText = intrinsicSolveText.value,
                             )
+                            }
 
                             else -> StarFixScreen(
                                 resultAgeMin = resultAgeMin(),
@@ -827,6 +861,8 @@ class GyroHarnessActivity : ComponentActivity(), SensorEventListener, TextureVie
     override fun onResume() {
         super.onResume()
         if (!sensorsOn) registerSensors()
+        // 从完整采集页/标定采集页返回后刷新包列表（外参/内参/星垂列表自动跟上）
+        refreshBundles()
     }
 
     override fun onPause() {
@@ -1666,15 +1702,38 @@ class GyroHarnessActivity : ComponentActivity(), SensorEventListener, TextureVie
         }
     }
 
-    private fun runExtrinsicOnLatest() {
+    /** 读 zip 里的 session.json note（不解压整包；带 mtime 缓存），用于自动筛选 cal- 点阵内参包。 */
+    private fun manifestNote(file: File): String {
+        val key = file.absolutePath + "|" + file.lastModified()
+        return bundleNoteCache.getOrPut(key) {
+            runCatching {
+                java.util.zip.ZipFile(file).use { z ->
+                    val e = z.getEntry("session.json") ?: return@use ""
+                    z.getInputStream(e).bufferedReader(Charsets.UTF_8).use {
+                        com.dsh.starpos.field.SessionManifest.fromJson(it.readText()).note
+                    }
+                }
+            }.getOrDefault("")
+        }
+    }
+
+    /** cal- 前缀包含点阵内参、垂线/点阵板外参；内参列表只收真正的点阵内参包。 */
+    private fun isIntrinsicCalibZip(file: File): Boolean {
+        if (!file.name.startsWith("cal-")) return false
+        val n = manifestNote(file).uppercase(java.util.Locale.US)
+        return n.contains("CALIBRATION") && !n.contains("PLUMB") && !n.contains("DOTGRID")
+    }
+
+    private fun runExtrinsicOn(zipName: String) {
         lifecycleScope.launch {
-            imuResult.value = "解算外参标定包…"
+            extrinsicSolveText.value = "解算外参标定包…"
+            imuResult.value = extrinsicSolveText.value
             pendingExtrinsicCfg = null
             pendingExtrinsic.value = false
-            val zip = bundleDir().listFiles { f -> f.isFile && f.name.endsWith(".zip") && f.name.startsWith("ext-") }
-                ?.maxByOrNull { it.lastModified() }
+            val zip = bundles.value.firstOrNull { it.name == zipName } ?: File(bundleDir(), zipName).takeIf { it.isFile }
             if (zip == null) {
-                imuResult.value = "没找到 ext- 标定包：先在完整采集页的「标定」里拍 8 帧"
+                val msg = "没找到所选 ext- 外参标定包：请刷新列表或先拍 8 帧"
+                extrinsicSolveText.value = msg; imuResult.value = msg
                 return@launch
             }
             val r = withContext(Dispatchers.IO) {
@@ -1687,7 +1746,8 @@ class GyroHarnessActivity : ComponentActivity(), SensorEventListener, TextureVie
             }
             val cfg = r?.config
             if (cfg == null) {
-                imuResult.value = "外参未通过：" + (r?.let { "帧对 ${it.pairsUsed} · ${it.message}" } ?: "解算失败")
+                val msg = "外参未通过：" + (r?.let { "帧对 ${it.pairsUsed} · ${it.message}" } ?: "解算失败")
+                extrinsicSolveText.value = msg; imuResult.value = msg
                 return@launch
             }
             val cur = deviceCalib?.extrinsic
@@ -1696,13 +1756,63 @@ class GyroHarnessActivity : ComponentActivity(), SensorEventListener, TextureVie
             if (cur != null && diffDeg > 3.0) {
                 pendingExtrinsicCfg = cfg
                 pendingExtrinsic.value = true
-                imuResult.value = ("解出外参 %.2f°，与现有 %.2f° 的天顶映射最大差 %.1f°（超过 3° 门限）。\n" +
+                val msg = ("解出外参 %.2f°，与现有 %.2f° 的天顶映射最大差 %.1f°（超过 3° 门限）。\n" +
                     "默认不写入。确认数据可靠后点「强制写入（二次确认）」，否则点「取消」。")
                     .format(cfg.angleDeg, cur.angleDeg, diffDeg)
+                extrinsicSolveText.value = msg; imuResult.value = msg
             } else {
-                val msg = applyExtrinsicConfig(cfg, forced = false)
-                imuResult.value = msg + " · 帧对 ${r!!.pairsUsed} · ${r.message}"
+                val msg = applyExtrinsicConfig(cfg, forced = false) + " · 帧对 ${r!!.pairsUsed} · ${r.message}"
+                extrinsicSolveText.value = msg; imuResult.value = msg
             }
+        }
+    }
+
+    private fun runIntrinsicOn(zipName: String) {
+        lifecycleScope.launch {
+            intrinsicSolveText.value = "解算内参中…（点阵检测 + 标定，约数秒）"
+            val zip = bundles.value.firstOrNull { it.name == zipName } ?: File(bundleDir(), zipName).takeIf { it.isFile }
+            if (zip == null) {
+                intrinsicSolveText.value = "内参解算失败：没找到所选 cal- 点阵内参包，请刷新列表"
+                return@launch
+            }
+            val outcome = withContext(Dispatchers.Default) {
+                com.dsh.starpos.field.IntrinsicCalibrator.solve(zip)
+            }
+            val r = outcome.result
+            if (r == null) {
+                intrinsicSolveText.value = "内参解算失败：" + (outcome.error ?: "未知错误")
+                return@launch
+            }
+            if (r.rmsPx > 8.0) {
+                intrinsicSolveText.value = ("内参残差过大（rms %.2f px，可用 %d 帧 / 跳过 %d 帧），未写入。\n" +
+                    "请检查点阵是否清晰、完整、占画面 1/2 以上，并覆盖更多俯仰/左右/距离后重拍。")
+                    .format(r.rmsPx, r.framesUsed, r.framesSkipped)
+                return@launch
+            }
+            val camId = Regex("cam(\\d+)").find(zipName)?.groupValues?.getOrNull(1) ?: "0"
+            val json = org.json.JSONObject()
+                .put("rms_px", r.rmsPx)
+                .put("fx", r.fx).put("fy", r.fy).put("cx", r.cx).put("cy", r.cy)
+                .put("width", r.width).put("height", r.height)
+                .put("frames_used", r.framesUsed).put("frames_skipped", r.framesSkipped)
+                .put("scale_applied", r.scaleApplied)
+                .put("note", "Gyro Harness 机内点阵内参解算（零畸变针孔；桌面 Python/OpenCV 可补全畸变系数）")
+                .toString(2)
+            val wrote = runCatching {
+                listOfNotNull(getExternalFilesDir(null), filesDir).forEach { dir ->
+                    File(dir, "calibration-cam$camId.json").writeText(json, Charsets.UTF_8)
+                }
+                true
+            }.getOrDefault(false)
+            runCatching { fieldCtrl.refreshPreflight(fieldState.value.clock) }
+            intrinsicSolveText.value = ("内参解算%s：fx=%.2f fy=%.2f cx=%.2f cy=%.2f · rms=%.2f px（%d/%d 帧，跳过 %d%s）\n" +
+                "→ calibration-cam%s.json（%dx%d%s）")
+                .format(
+                    if (wrote) "成功并写入" else "成功但写入失败", r.fx, r.fy, r.cx, r.cy, r.rmsPx,
+                    r.framesUsed, r.framesUsed + r.framesSkipped, r.framesSkipped,
+                    if (r.scaleApplied == 2.0) "，raw16 已 ×2" else "",
+                    camId, r.width, r.height, if (r.rmsPx > 2.5) "；残差偏大请复核" else "",
+                )
         }
     }
 

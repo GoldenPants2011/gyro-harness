@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -23,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -43,10 +45,14 @@ fun CalibScreen(
     onStartImu: () -> Unit,
     onCancelImu: () -> Unit,
     onOpenCapture: () -> Unit,
-    onRunExtrinsic: () -> Unit,
     pendingExtrinsic: Boolean = false,
     onConfirmExtrinsic: () -> Unit = {},
     onCancelExtrinsic: () -> Unit = {},
+    extBundles: List<String> = emptyList(),
+    extSelected: String? = null,
+    onSelectExtBundle: (String) -> Unit = {},
+    onSolveExtrinsic: (String) -> Unit = {},
+    extrinsicSolveText: String? = null,
     twoBodyText: String?,
     onRunTwoBody: () -> Unit,
     onWriteTwoBody: () -> Unit,
@@ -73,6 +79,11 @@ fun CalibScreen(
     intrinsicsText: String = "未加载",
     onStartIntrinsicCapture: () -> Unit = {},
     onStartPlumbCapture: () -> Unit = {},
+    intrinsicBundles: List<String> = emptyList(),
+    intrinsicSelected: String? = null,
+    onSelectIntrinsicBundle: (String) -> Unit = {},
+    onSolveIntrinsic: (String) -> Unit = {},
+    intrinsicSolveText: String? = null,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     Column(
@@ -133,10 +144,28 @@ fun CalibScreen(
                 fontSize = 10.sp,
             )
             Spacer(Modifier.height(8.dp))
+            Text("选择外参标定包（自动筛选 ext- 星光手眼包，可单选，共 ${extBundles.size} 个）", color = AppDim, fontSize = 10.sp)
+            Spacer(Modifier.height(2.dp))
+            SingleBundleList(
+                names = extBundles,
+                selected = extSelected,
+                onSelect = onSelectExtBundle,
+                maxHeight = 150.dp,
+                emptyText = "还没有 ext- 外参标定包；点下方「去拍 8 帧」采集后自动出现在这里。",
+            )
+            Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth()) {
                 Box(Modifier.weight(1f)) { Btn("去拍 8 帧（自动开始）", AppCard2) { onOpenCapture() } }
                 Spacer(Modifier.width(10.dp))
-                Box(Modifier.weight(1f)) { Btn("解算最新标定包", AppCard2) { onRunExtrinsic() } }
+                Box(Modifier.weight(1f)) {
+                    Btn("解算所选外参包", AppAccent, dark = true, enabled = extSelected != null) {
+                        extSelected?.let(onSolveExtrinsic)
+                    }
+                }
+            }
+            extrinsicSolveText?.let {
+                Spacer(Modifier.height(6.dp))
+                Text(it, color = if (it.contains("失败") || it.contains("未通过") || it.contains("超过")) AppWarn else AppText, fontSize = 10.sp)
             }
             if (pendingExtrinsic) {
                 Spacer(Modifier.height(8.dp))
@@ -170,6 +199,30 @@ fun CalibScreen(
                 color = AppDim, fontSize = 10.sp, lineHeight = 14.sp,
             )
             Spacer(Modifier.height(8.dp))
+            Text("选择内参标定包（自动筛选 cal- 点阵内参包，可单选，共 ${intrinsicBundles.size} 个）", color = AppDim, fontSize = 10.sp)
+            Spacer(Modifier.height(2.dp))
+            SingleBundleList(
+                names = intrinsicBundles,
+                selected = intrinsicSelected,
+                onSelect = onSelectIntrinsicBundle,
+                maxHeight = 140.dp,
+                emptyText = "还没有 cal- 点阵内参包；点下方「开始内参标定」采集 12 帧后自动出现在这里。",
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth()) {
+                Box(Modifier.weight(1f)) {
+                    Btn("解算所选内参包", AppAccent, dark = true, enabled = intrinsicSelected != null) {
+                        intrinsicSelected?.let(onSolveIntrinsic)
+                    }
+                }
+                Spacer(Modifier.width(10.dp))
+                Box(Modifier.weight(1f)) { Btn("开始内参标定（采集 12 帧）", AppCard2) { onStartIntrinsicCapture() } }
+            }
+            intrinsicSolveText?.let {
+                Spacer(Modifier.height(6.dp))
+                Text(it, color = if (it.contains("失败") || it.contains("异常")) AppWarn else AppText, fontSize = 10.sp, lineHeight = 14.sp)
+            }
+            Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth()) {
                 Box(Modifier.weight(1f)) {
                     Btn("导出点阵 PDF（打印）", AppCard2) {
@@ -188,18 +241,14 @@ fun CalibScreen(
                 Box(Modifier.weight(1f)) {
                     Btn("打开/打印点阵 PDF", AppCard2) { CalibrationPatternExport.openForPrint(context) }
                 }
-                Spacer(Modifier.width(10.dp))
-                Box(Modifier.weight(1f)) {
-                    Btn("开始内参标定（采集 12 帧）", AppCard2) { onStartIntrinsicCapture() }
-                }
             }
             Spacer(Modifier.height(6.dp))
             Text(
                 "流程（按 PROGRESS §22 / §47 / §123）：导出并打印点阵 → 点「开始内参标定」进入完整采集页自动开始：手动逐帧 12 帧、AE/AF 自动（1 s/ISO 3200）；" +
                     "点阵放 0.5–1.5 m、占画面 1/2 以上，每帧换俯仰/左右/距离并停稳按「拍一帧」。拍完生成 cal-*.zip。" +
-                    "把 zip 交给桌面 Python：`python gyro-harness/tools/calibrate_intrinsics.py <cal-*.zip> --cols 9 --rows 13 --spacing-mm 20` → 得 calibration.json；" +
-                    "放到 `/sdcard/Android/data/com.dsh.gyroharness/files/calibration.json`（或内部 files/；主摄也可用 calibration-cam0.json），重开采集/标定页后预检来源应变为 calibration。" +
-                    "当前只拟合 fx/fy/cx/cy，畸变参数按 0 处理；适用场景：相机模组维修/更换、对焦异常、内参来源不是 calibration。",
+                    "在列表里选中该包，点「解算所选内参包」：App 内检测点阵并求 fx/fy/cx/cy（零畸变针孔模型），成功后写入 calibration-cam<镜头>.json 并刷新预检。" +
+                    "如需完整畸变系数，仍可把 zip 交给桌面 Python：`python gyro-harness/tools/calibrate_intrinsics.py <cal-*.zip> --cols 9 --rows 13 --spacing-mm 20` → calibration.json，放到 `/sdcard/Android/data/com.dsh.gyroharness/files/`（主摄也识别 calibration-cam0.json），重开采集/标定页后预检来源应变为 calibration。" +
+                    "App 内解算当前只拟合 fx/fy/cx/cy，畸变参数按 0 处理；适用场景：相机模组维修/更换、对焦异常、内参来源不是 calibration。",
                 color = AppDim, fontSize = 10.sp, lineHeight = 14.sp,
             )
         }
@@ -214,21 +263,15 @@ fun CalibScreen(
                 color = AppDim, fontSize = 10.sp,
             )
             Spacer(Modifier.height(8.dp))
-            Text("选择参与拟合的包（不选=全部）：", color = AppDim, fontSize = 10.sp)
-            svBundles.filter { it.startsWith("sun-") || it.startsWith("moon-") }.take(12).forEach { name ->
-                Row(
-                    Modifier.fillMaxWidth().clickable { onToggleTwoBodyBundle(name) }.padding(vertical = 3.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        if (twoBodySelected.contains(name)) "☑" else "☐",
-                        color = if (twoBodySelected.contains(name)) AppAccent else AppDim,
-                        fontSize = 11.sp,
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(name, color = if (twoBodySelected.contains(name)) AppText else AppDim, fontSize = 10.sp)
-                }
-            }
+            Text("选择参与拟合的包（不选=全部；自动筛选日/月包，列表独立滚动）：", color = AppDim, fontSize = 10.sp)
+            MultiBundleList(
+                names = svBundles.filter { it.startsWith("sun-") || it.startsWith("moon-") },
+                selected = twoBodySelected,
+                onToggle = onToggleTwoBodyBundle,
+                maxHeight = 150.dp,
+                emptyText = "还没有太阳/月亮采集包",
+            )
+            Text("列表较长时只滚动列表，「开始拟合 / 写入」按钮固定在下方。", color = AppDim, fontSize = 9.sp)
             Spacer(Modifier.height(6.dp))
             Row(Modifier.fillMaxWidth()) {
                 Box(Modifier.weight(1f)) { Btn("开始拟合", AppCard2) { onRunTwoBody() } }
@@ -250,21 +293,15 @@ fun CalibScreen(
                 color = AppDim, fontSize = 10.sp,
             )
             Spacer(Modifier.height(8.dp))
-            Text("选择数据来源（不选=全部）：", color = AppDim, fontSize = 10.sp)
-            svBundles.filter { it.startsWith("sun-") || it.startsWith("moon-") || it.startsWith("star-") }.take(16).forEach { name ->
-                Row(
-                    Modifier.fillMaxWidth().clickable { onToggleSvBundle(name) }.padding(vertical = 3.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        if (svSelected.contains(name)) "☑" else "☐",
-                        color = if (svSelected.contains(name)) AppAccent else AppDim,
-                        fontSize = 11.sp,
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(name, color = if (svSelected.contains(name)) AppText else AppDim, fontSize = 10.sp)
-                }
-            }
+            Text("选择数据来源（不选=全部；自动筛选日/月/星光包，列表独立滚动）：", color = AppDim, fontSize = 10.sp)
+            MultiBundleList(
+                names = svBundles.filter { it.startsWith("sun-") || it.startsWith("moon-") || it.startsWith("star-") },
+                selected = svSelected,
+                onToggle = onToggleSvBundle,
+                maxHeight = 170.dp,
+                emptyText = "还没有太阳/月亮/星光采集包",
+            )
+            Text("列表较长时只滚动列表，底部「评估星垂 / 写入评估值」按钮固定，不跟随列表滑动。", color = AppDim, fontSize = 9.sp)
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth()) {
                 Box(Modifier.weight(1f)) { Btn("评估星垂", AppCard2) { onEvalSv() } }
@@ -310,17 +347,83 @@ fun CalibScreen(
 }
 
 @Composable
-private fun Btn(label: String, color: Color, dark: Boolean = false, onClick: () -> Unit) {
+private fun SingleBundleList(
+    names: List<String>,
+    selected: String?,
+    onSelect: (String) -> Unit,
+    maxHeight: Dp,
+    emptyText: String,
+) {
+    if (names.isEmpty()) {
+        Text(emptyText, color = AppDim, fontSize = 10.sp, lineHeight = 14.sp, modifier = Modifier.padding(vertical = 4.dp))
+        return
+    }
+    Column(Modifier.fillMaxWidth().heightIn(max = maxHeight).verticalScroll(rememberScrollState())) {
+        names.forEach { name ->
+            val on = selected == name
+            Row(
+                Modifier.fillMaxWidth().clickable { onSelect(name) }.padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(if (on) "●" else "○", color = if (on) AppAccent else AppDim, fontSize = 12.sp)
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    name,
+                    color = if (on) AppText else AppDim,
+                    fontSize = 10.sp,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MultiBundleList(
+    names: List<String>,
+    selected: Set<String>,
+    onToggle: (String) -> Unit,
+    maxHeight: Dp,
+    emptyText: String,
+) {
+    if (names.isEmpty()) {
+        Text(emptyText, color = AppDim, fontSize = 10.sp, lineHeight = 14.sp, modifier = Modifier.padding(vertical = 4.dp))
+        return
+    }
+    Column(Modifier.fillMaxWidth().heightIn(max = maxHeight).verticalScroll(rememberScrollState())) {
+        names.forEach { name ->
+            val on = selected.contains(name)
+            Row(
+                Modifier.fillMaxWidth().clickable { onToggle(name) }.padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(if (on) "☑" else "☐", color = if (on) AppAccent else AppDim, fontSize = 12.sp)
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    name,
+                    color = if (on) AppText else AppDim,
+                    fontSize = 10.sp,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Btn(label: String, color: Color, dark: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
         Modifier
             .fillMaxWidth()
             .height(42.dp)
-            .background(color, RoundedCornerShape(12.dp))
-            .clickable { onClick() },
+            .background(if (enabled) color else AppCard2, RoundedCornerShape(12.dp))
+            .clickable(enabled = enabled) { onClick() },
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = if (dark) Color(0xFF070B12) else AppText, fontSize = 12.sp)
+        Text(label, color = if (!enabled) AppDim else if (dark) Color(0xFF070B12) else AppText, fontSize = 12.sp)
     }
 }
-
-

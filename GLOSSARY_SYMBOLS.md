@@ -999,6 +999,30 @@
 | 24 | fun | `analyze` | — |
 | 46 | fun | `meanUp` | — |
 
+### `field/IntrinsicCalibrator.kt`
+
+| 行 | 类型 | 符号 | 摘要 |
+|---:|---|---|---|
+| 21 | object | `IntrinsicCalibrator` | 机内点阵内参标定（零畸变针孔模型 fx/fy/cx/cy）： 检测 9×13 暗点阵 → 估计每帧单应 → Zhang 闭式内参 → 重投影 RMS 评估。 与桌面 tools/calibrate_intrinsics.py 的流程对应（桌面版用 OpenCV 完整畸变标定；App 侧只写 fx/fy/cx/cy， 与 CameraProbe.loadCalibrationFile 的既有 JSON 口径一致）。RAW 2×2 合并包按 |
+| 22 | class | `GrayFrame` | — |
+| 23 | class | `Result` | — |
+| 29 | class | `Outcome` | — |
+| 31 | class | `Pt` | — |
+| 32 | class | `Blob` | — |
+| 34 | fun | `solve` | — |
+| 63 | fun | `solveFrames` | 对已解码的灰度帧检测点阵并求内参；返回的宽高/内参是输入帧像素（未做 raw16 缩放）。 |
+| 119 | fun | `detectGrid` | 返回 row-major（行=纵、列=横）的 cols×rows 点阵坐标；失败返回 null。 |
+| 185 | fun | `orderGrid` | 按最近邻方向直方图估计点阵两轴，旋转后按行聚类；对应桌面脚本 _order_grid/_cluster_rows。 |
+| 202 | fun | `hist` | — |
+| 222 | fun | `clusterRows` | 输入旋转后的点与原始下标，返回 row-major 的原始下标顺序；失败 null。 |
+| 247 | fun | `normalize` | ---------------- 单应（Hartley 归一化 DLT + SVD） ---------------- |
+| 259 | fun | `mul3` | — |
+| 263 | fun | `invNorm` | — |
+| 273 | fun | `estimateHomography` | — |
+| 294 | fun | `zhangIntrinsics` | ---------------- Zhang 闭式内参（零倾斜：求解 B11,B22,B13,B23,B33 的零空间） ---------------- |
+| 336 | class | `Pose` | — |
+| 338 | fun | `poseFromHomography` | — |
+
 ### `field/JointSolver.kt`
 
 | 行 | 类型 | 符号 | 摘要 |
@@ -1236,57 +1260,60 @@
 | 117 | fun | `lockNeedleToResult` | — |
 | 135 | fun | `unlockNeedle` | — |
 | 189 | class | `SolveOutcome` | 一次 solveBundle 的产出（当前站点结果 / 错误 / 参考 GNSS 结果）。 |
-| 220 | fun | `evalStarVertical` | — |
-| 289 | fun | `writeStarVertical` | — |
-| 360 | fun | `onCreate` | — |
-| 814 | fun | `onSurfaceTextureAvailable` | — |
-| 821 | fun | `onSurfaceTextureSizeChanged` | — |
-| 822 | fun | `onSurfaceTextureDestroyed` | — |
-| 823 | fun | `onSurfaceTextureUpdated` | — |
-| 827 | fun | `onResume` | ------------------------------------------------------------------ 生命周期 |
-| 832 | fun | `onPause` | — |
-| 840 | fun | `onStop` | — |
-| 845 | fun | `onDestroy` | — |
-| 855 | fun | `registerSensors` | ------------------------------------------------------------------ 传感器 |
-| 869 | fun | `onSensorChanged` | — |
-| 939 | fun | `onAccuracyChanged` | — |
-| 943 | fun | `onPress` | ------------------------------------------------------------------ 交互 |
-| 947 | fun | `openCapturePage` | — |
-| 958 | fun | `bundleDir` | — |
-| 960 | fun | `refreshBundles` | — |
-| 967 | fun | `solveLatestBundle` | — |
-| 978 | fun | `solveBundle` | 解算一个采集包；onDone 在成功/失败时都会回调。 |
-| 1004 | fun | `frameUtc` | 新包的 utcMs 已含曝光中点与 NTP 修正（utcCorrected）；旧包回退到墙钟+钟差。 |
-| 1021 | fun | `upFor` | — |
-| 1263 | fun | `solveSelectedBundles` | — |
-| 1323 | fun | `exportJointReport` | — |
-| 1346 | fun | `calibSummaryText` | ------------------------------------------------------------------ 标定 |
-| 1353 | fun | `gyroBiasText` | 陀螺零偏（rad/s 存储，显示成 °/s）。 |
-| 1362 | fun | `accelBiasText` | — |
-| 1371 | fun | `startSixFace` | 六面法加速度零偏：每面 **6 s 倒数**（留出翻手机的时间）+ **15 s 采集**，共 6 面。 单面平放无法分离零偏与重力，必须多面。 |
-| 1448 | fun | `continueSixFace` | 用户确认后进入下一面。 |
-| 1476 | fun | `syncGnssTime` | GNSS 对时：直接读卫星时刻（location.time 为 UTC 毫秒），**不需要网络**。 干扰/欺骗防护： - 龄期 >5 s → 视为无星或过旧，不采用； - 精度 >100 m → 视为信号差/受干扰，不采用； - 与系统钟差 >1 天 → 时刻异常，不采用； - 若已有 NTP 结果且两者相差 >5 s → 疑似干扰，不采用。 |
-| 1523 | fun | `recordClockSync` | 把本次钟差写入 ClockMonitor 持久化，供完整采集页 (FieldScreen) 的曝光中点 UTC 使用。 |
-| 1533 | fun | `syncNtp` | 对时一次；成功后顺便标记两体拟合的参考时间可信。 |
-| 1558 | fun | `runTwoBodyFit` | — |
-| 1604 | fun | `writeTwoBodyExtrinsic` | 只在用户确认参考时间已校准后调用。 |
-| 1640 | fun | `startImuCalib` | — |
-| 1669 | fun | `runExtrinsicOnLatest` | — |
-| 1710 | fun | `applyExtrinsicConfig` | 写入外参配置（外部+私有），并使旧星垂失效；forced=二次确认后写入。 |
-| 1724 | fun | `confirmPendingExtrinsic` | — |
-| 1732 | fun | `cancelPendingExtrinsic` | — |
-| 1741 | fun | `logText` | 最近日志（供设置页弹窗查看）。 |
-| 1744 | fun | `exportDiagLog` | 导出日志到外部目录，返回路径。 |
-| 1757 | fun | `hubStatuses` | — |
-| 1776 | fun | `openStarPreview` | — |
-| 1780 | fun | `fillLocationFromSystem` | — |
-| 1796 | fun | `saveCaptureParams` | 保存当前选择的采集曝光/ISO（跨页面、重启保持）。 |
-| 1810 | fun | `headingElevationDeg` | 拍摄姿态：设备 +Y（机头）与水平面的夹角（度）。 水平持机 ≈ 0°；竖直举机对着太阳/月亮时 +Y 接近天顶 → 60°–90°。 机头方位 = 设备 +Y 在地面上的投影的方位；投影越短，对倾角越敏感、越不可靠。 |
-| 1818 | fun | `syncSnapshotContext` | 把当前站点与 NTP 钟差同步给采集控制器（写入采集包的 solve_snapshot）。 |
-| 1827 | fun | `applySite` | 切换当前站点（手动输入 / 常用站点列表）；同步解算快照上下文。 |
-| 1837 | fun | `addSite` | 手动添加一个常用站点（也用于"保存当前为站点"）。 |
-| 1849 | fun | `deleteSite` | — |
-| 1855 | fun | `importSites` | 从文件文本导入常用站点（逐行 "名称,纬度,经度" 或 JSON；重复项跳过）。 |
+| 226 | fun | `evalStarVertical` | — |
+| 295 | fun | `writeStarVertical` | — |
+| 366 | fun | `onCreate` | — |
+| 848 | fun | `onSurfaceTextureAvailable` | — |
+| 855 | fun | `onSurfaceTextureSizeChanged` | — |
+| 856 | fun | `onSurfaceTextureDestroyed` | — |
+| 857 | fun | `onSurfaceTextureUpdated` | — |
+| 861 | fun | `onResume` | ------------------------------------------------------------------ 生命周期 |
+| 868 | fun | `onPause` | — |
+| 876 | fun | `onStop` | — |
+| 881 | fun | `onDestroy` | — |
+| 891 | fun | `registerSensors` | ------------------------------------------------------------------ 传感器 |
+| 905 | fun | `onSensorChanged` | — |
+| 975 | fun | `onAccuracyChanged` | — |
+| 979 | fun | `onPress` | ------------------------------------------------------------------ 交互 |
+| 983 | fun | `openCapturePage` | — |
+| 994 | fun | `bundleDir` | — |
+| 996 | fun | `refreshBundles` | — |
+| 1003 | fun | `solveLatestBundle` | — |
+| 1014 | fun | `solveBundle` | 解算一个采集包；onDone 在成功/失败时都会回调。 |
+| 1040 | fun | `frameUtc` | 新包的 utcMs 已含曝光中点与 NTP 修正（utcCorrected）；旧包回退到墙钟+钟差。 |
+| 1057 | fun | `upFor` | — |
+| 1299 | fun | `solveSelectedBundles` | — |
+| 1359 | fun | `exportJointReport` | — |
+| 1382 | fun | `calibSummaryText` | ------------------------------------------------------------------ 标定 |
+| 1389 | fun | `gyroBiasText` | 陀螺零偏（rad/s 存储，显示成 °/s）。 |
+| 1398 | fun | `accelBiasText` | — |
+| 1407 | fun | `startSixFace` | 六面法加速度零偏：每面 **6 s 倒数**（留出翻手机的时间）+ **15 s 采集**，共 6 面。 单面平放无法分离零偏与重力，必须多面。 |
+| 1484 | fun | `continueSixFace` | 用户确认后进入下一面。 |
+| 1512 | fun | `syncGnssTime` | GNSS 对时：直接读卫星时刻（location.time 为 UTC 毫秒），**不需要网络**。 干扰/欺骗防护： - 龄期 >5 s → 视为无星或过旧，不采用； - 精度 >100 m → 视为信号差/受干扰，不采用； - 与系统钟差 >1 天 → 时刻异常，不采用； - 若已有 NTP 结果且两者相差 >5 s → 疑似干扰，不采用。 |
+| 1559 | fun | `recordClockSync` | 把本次钟差写入 ClockMonitor 持久化，供完整采集页 (FieldScreen) 的曝光中点 UTC 使用。 |
+| 1569 | fun | `syncNtp` | 对时一次；成功后顺便标记两体拟合的参考时间可信。 |
+| 1594 | fun | `runTwoBodyFit` | — |
+| 1640 | fun | `writeTwoBodyExtrinsic` | 只在用户确认参考时间已校准后调用。 |
+| 1676 | fun | `startImuCalib` | — |
+| 1706 | fun | `manifestNote` | 读 zip 里的 session.json note（不解压整包；带 mtime 缓存），用于自动筛选 cal- 点阵内参包。 |
+| 1721 | fun | `isIntrinsicCalibZip` | cal- 前缀包含点阵内参、垂线/点阵板外参；内参列表只收真正的点阵内参包。 |
+| 1727 | fun | `runExtrinsicOn` | — |
+| 1770 | fun | `runIntrinsicOn` | — |
+| 1820 | fun | `applyExtrinsicConfig` | 写入外参配置（外部+私有），并使旧星垂失效；forced=二次确认后写入。 |
+| 1834 | fun | `confirmPendingExtrinsic` | — |
+| 1842 | fun | `cancelPendingExtrinsic` | — |
+| 1851 | fun | `logText` | 最近日志（供设置页弹窗查看）。 |
+| 1854 | fun | `exportDiagLog` | 导出日志到外部目录，返回路径。 |
+| 1867 | fun | `hubStatuses` | — |
+| 1886 | fun | `openStarPreview` | — |
+| 1890 | fun | `fillLocationFromSystem` | — |
+| 1906 | fun | `saveCaptureParams` | 保存当前选择的采集曝光/ISO（跨页面、重启保持）。 |
+| 1920 | fun | `headingElevationDeg` | 拍摄姿态：设备 +Y（机头）与水平面的夹角（度）。 水平持机 ≈ 0°；竖直举机对着太阳/月亮时 +Y 接近天顶 → 60°–90°。 机头方位 = 设备 +Y 在地面上的投影的方位；投影越短，对倾角越敏感、越不可靠。 |
+| 1928 | fun | `syncSnapshotContext` | 把当前站点与 NTP 钟差同步给采集控制器（写入采集包的 solve_snapshot）。 |
+| 1937 | fun | `applySite` | 切换当前站点（手动输入 / 常用站点列表）；同步解算快照上下文。 |
+| 1947 | fun | `addSite` | 手动添加一个常用站点（也用于"保存当前为站点"）。 |
+| 1959 | fun | `deleteSite` | — |
+| 1965 | fun | `importSites` | 从文件文本导入常用站点（逐行 "名称,纬度,经度" 或 JSON；重复项跳过）。 |
 
 ### `harness/GyroHarnessSession.kt`
 
@@ -1594,8 +1621,10 @@
 
 | 行 | 类型 | 符号 | 摘要 |
 |---:|---|---|---|
-| 35 | fun | `CalibScreen` | — |
-| 313 | fun | `Btn` | — |
+| 37 | fun | `CalibScreen` | — |
+| 350 | fun | `SingleBundleList` | — |
+| 384 | fun | `MultiBundleList` | — |
+| 418 | fun | `Btn` | — |
 
 ### `ui/CleanupScreen.kt`
 
@@ -2436,6 +2465,15 @@
 |---:|---|---|---|
 | 15 | class | `ImuShakeTest` | 手持晃动指标的单元测试：静止 vs 窗口内低频倾斜漂移。 |
 | 17 | fun | `row` | — |
+
+### `IntrinsicCalibratorTest.kt`
+
+| 行 | 类型 | 符号 | 摘要 |
+|---:|---|---|---|
+| 13 | class | `IntrinsicCalibratorTest` | 机内点阵内参解算（Zhang）合成自检：合成 9×13 点阵投影 → 解 fx/fy/cx/cy。 |
+| 14 | fun | `rot` | — |
+| 19 | fun | `mul` | — |
+| 23 | fun | `makeFrames` | — |
 
 ### `IntrinsicsChainTest.kt`
 

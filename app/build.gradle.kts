@@ -10,8 +10,8 @@ plugins {
 
 // 版本号集中在这里：既进 APK 元数据，也进产物文件名
 // 独立副本：陀螺台架自己的版本线，与 star-positioning 无关
-val appVersionCode = 149
-val appVersionName = "1.64.1"
+val appVersionCode = 150
+val appVersionName = "1.64.2"
 
 // Release 签名：密钥与密码只放在项目外（默认 ../../release-keys/keystore.properties，可用环境变量
 // GYROHARNESS_KEYSTORE_PROPERTIES 指向其他路径）；也兼容旧的 STARPOS_RELEASE_* 环境变量。
