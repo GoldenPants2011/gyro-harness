@@ -210,24 +210,25 @@
 | 290 | fun | `ephemerisAt` | `fun ephemerisAt(utcMillis: Long): Ephemeris {` |
 | 356 | class | `Site` | `class Site(val latRad: Double, val lonRad: Double)` |
 | 362 | fun | `altitudeRad` | `fun altitudeRad(site: Site, ephem: Ephemeris, utcMillis: Long, gast: Double): Double {` |
-| 376 | fun | `azimuthRad` | `fun azimuthRad(site: Site, ephem: Ephemeris, gast: Double): Double {` |
-| 386 | fun | `refractionRad` | `fun refractionRad(altRad: Double): Double {` |
-| 400 | class | `Sight` | `class Sight(` |
-| 410 | class | `Fix` | `class Fix(val latDeg: Double, val lonDeg: Double, val rmsDeg: Double, val sights: Int, val warnings: List<String>)` |
-| 416 | fun | `solveOrbit` | `fun solveOrbit(sights: List<Sight>): Fix? {` |
-| 440 | fun | `cost` | `fun cost(latDeg: Double, lonDeg: Double): Pair<Double, Double> {` |
-| 494 | class | `DiskFit` | `class DiskFit(` |
-| 513 | fun | `fitDisk` | `fun fitDisk(` |
-| 568 | fun | `cross` | `fun cross(o: IntArray, a: IntArray, b: IntArray) =` |
-| 674 | fun | `otsu` | `private fun otsu(lum: FloatArray, min: Float, max: Float): Float {` |
-| 700 | fun | `normPi` | `private fun normPi(x: Double): Double {` |
-| 706 | fun | `det3x3` | `private fun det3x3(m: Array<DoubleArray>): Double =` |
-| 711 | fun | `replaceCol` | `private fun replaceCol(m: Array<DoubleArray>, col: Int, v: DoubleArray): Array<DoubleArray> =` |
-| 716 | class | `MoonObservation` | `class MoonObservation(` |
-| 738 | object | `MoonQuality` | `object MoonQuality {` |
-| 740 | class | `Verdict` | `class Verdict(val accepted: Boolean, val reasons: List<String>, val sigmaDeg: Double)` |
-| 742 | fun | `check` | `fun check(` |
-| 777 | fun | `solve` | `fun solve(observations: List<MoonObservation>, width: Int, height: Int): Pair<Moon.Fix?, List<String>> {` |
+| 380 | fun | `geometricAltitudeRad` | `fun geometricAltitudeRad(site: Site, ephem: Ephemeris, gast: Double): Double {` |
+| 389 | fun | `azimuthRad` | `fun azimuthRad(site: Site, ephem: Ephemeris, gast: Double): Double {` |
+| 399 | fun | `refractionRad` | `fun refractionRad(altRad: Double): Double {` |
+| 413 | class | `Sight` | `class Sight(` |
+| 423 | class | `Fix` | `class Fix(val latDeg: Double, val lonDeg: Double, val rmsDeg: Double, val sights: Int, val warnings: List<String>)` |
+| 429 | fun | `solveOrbit` | `fun solveOrbit(sights: List<Sight>): Fix? {` |
+| 453 | fun | `cost` | `fun cost(latDeg: Double, lonDeg: Double): Pair<Double, Double> {` |
+| 507 | class | `DiskFit` | `class DiskFit(` |
+| 526 | fun | `fitDisk` | `fun fitDisk(` |
+| 581 | fun | `cross` | `fun cross(o: IntArray, a: IntArray, b: IntArray) =` |
+| 687 | fun | `otsu` | `private fun otsu(lum: FloatArray, min: Float, max: Float): Float {` |
+| 713 | fun | `normPi` | `private fun normPi(x: Double): Double {` |
+| 719 | fun | `det3x3` | `private fun det3x3(m: Array<DoubleArray>): Double =` |
+| 724 | fun | `replaceCol` | `private fun replaceCol(m: Array<DoubleArray>, col: Int, v: DoubleArray): Array<DoubleArray> =` |
+| 729 | class | `MoonObservation` | `class MoonObservation(` |
+| 751 | object | `MoonQuality` | `object MoonQuality {` |
+| 753 | class | `Verdict` | `class Verdict(val accepted: Boolean, val reasons: List<String>, val sigmaDeg: Double)` |
+| 755 | fun | `check` | `fun check(` |
+| 790 | fun | `solve` | `fun solve(observations: List<MoonObservation>, width: Int, height: Int): Pair<Moon.Fix?, List<String>> {` |
 
 ### `astro/Planets.kt`
 
@@ -446,18 +447,18 @@
 | 133 | fun | `analyze` | `fun analyze(` |
 | 164 | fun | `solverFor` | `fun solverFor(width: Int, height: Int): PlateSolver {` |
 | 218 | fun | `starCandidates` | `fun starCandidates(dets: List<com.dsh.gyroharness.astro.Detection>) =` |
-| 845 | class | `MoonRef` | `class MoonRef(` |
-| 976 | class | `SunPeak` | `private class SunPeak(val cx: Double, val cy: Double, val snr: Double, val areaPx: Double)` |
-| 982 | fun | `detectSunPeak` | `private fun detectSunPeak(lum: FloatArray, w: Int, h: Int, r: Int = 6): SunPeak? {` |
-| 993 | fun | `boxSum` | `fun boxSum(x0: Int, y0: Int, x1: Int, y1: Int): Double =` |
-| 1029 | fun | `estimateIntrinsics` | `fun estimateIntrinsics(caps: CameraCaps?): IntrinsicsRecord? {` |
-| 1050 | fun | `pickTruth` | `fun pickTruth(manifestTruth: GnssRow?, rows: List<GnssRow>): GnssRow? {` |
-| 1051 | fun | `isSeed` | `fun isSeed(r: GnssRow) = r.provider.endsWith(":last-known")` |
-| 1063 | fun | `gravityAt` | `fun gravityAt(` |
-| 1109 | fun | `haversineKm` | `fun haversineKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {` |
-| 1118 | fun | `describeCamera` | `private fun describeCamera(caps: CameraCaps?): String {` |
-| 1127 | fun | `writeMarkdown` | `fun writeMarkdown(a: SessionAnalysis, out: File) {` |
-| 1169 | fun | `writeJson` | `fun writeJson(a: SessionAnalysis, out: File) {` |
+| 855 | class | `MoonRef` | `class MoonRef(` |
+| 986 | class | `SunPeak` | `private class SunPeak(val cx: Double, val cy: Double, val snr: Double, val areaPx: Double)` |
+| 992 | fun | `detectSunPeak` | `private fun detectSunPeak(lum: FloatArray, w: Int, h: Int, r: Int = 6): SunPeak? {` |
+| 1003 | fun | `boxSum` | `fun boxSum(x0: Int, y0: Int, x1: Int, y1: Int): Double =` |
+| 1039 | fun | `estimateIntrinsics` | `fun estimateIntrinsics(caps: CameraCaps?): IntrinsicsRecord? {` |
+| 1060 | fun | `pickTruth` | `fun pickTruth(manifestTruth: GnssRow?, rows: List<GnssRow>): GnssRow? {` |
+| 1061 | fun | `isSeed` | `fun isSeed(r: GnssRow) = r.provider.endsWith(":last-known")` |
+| 1073 | fun | `gravityAt` | `fun gravityAt(` |
+| 1119 | fun | `haversineKm` | `fun haversineKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {` |
+| 1128 | fun | `describeCamera` | `private fun describeCamera(caps: CameraCaps?): String {` |
+| 1137 | fun | `writeMarkdown` | `fun writeMarkdown(a: SessionAnalysis, out: File) {` |
+| 1179 | fun | `writeJson` | `fun writeJson(a: SessionAnalysis, out: File) {` |
 
 ### `field/ArbitraryPoseBiasCalibration.kt`
 
@@ -1096,25 +1097,25 @@
 | 923 | fun | `loadPreviewPrefs` | `private fun loadPreviewPrefs() {` |
 | 946 | fun | `moonGuidance` | `private fun moonGuidance(detected: Int): String {` |
 | 967 | fun | `startStarProbe` | `private fun startStarProbe() {` |
-| 1221 | class | `Track` | `private class Track(var nx: Float, var ny: Float, val id: Int, var peak: Float, var hits: Int, var misses: Int)` |
-| 1247 | fun | `waitUntilStable` | `private suspend fun waitUntilStable(timeoutMs: Long = 20_000, needMs: Long = 800): Boolean {` |
-| 1266 | fun | `startShakeMonitor` | `private fun startShakeMonitor() {` |
-| 1282 | fun | `updatePreviewParams` | `fun updatePreviewParams(exposureNs: Long, iso: Int) {` |
-| 1291 | fun | `onPreviewSurface` | `fun onPreviewSurface(textureView: TextureView?) {` |
-| 1296 | fun | `refreshPreflight` | `fun refreshPreflight(clock: ClockStatus?) {` |
-| 1345 | fun | `imuShake` | `private fun imuShake(rows: List<ImuRow>, meta: FrameMeta): com.dsh.gyroharness.field.ImuShake.Info? {` |
-| 1351 | fun | `startCapture` | `fun startCapture(textureView: TextureView?, spec: Spec, clock: ClockStatus?) {` |
-| 1947 | fun | `cancelCapture` | `fun cancelCapture() {` |
-| 1957 | fun | `luminanceStats` | `private fun luminanceStats(lum: FloatArray): Pair<Double, Double>? {` |
-| 1977 | fun | `buildSyntheticBundle` | `fun buildSyntheticBundle(): File? {` |
-| 2008 | fun | `deviceInfo` | `private fun deviceInfo(): Map<String, Any?> = linkedMapOf(` |
-| 2018 | fun | `clearCalibrationResult` | `fun clearCalibrationResult() {` |
-| 2027 | fun | `writeExtrinsicBothDirs` | `private fun writeExtrinsicBothDirs(cfg: com.dsh.gyroharness.field.ExtrinsicConfig) {` |
-| 2036 | fun | `confirmPendingExtrinsic` | `fun confirmPendingExtrinsic(): Boolean {` |
-| 2060 | fun | `cancelPendingExtrinsic` | `fun cancelPendingExtrinsic() {` |
-| 2070 | fun | `debugCalibrationFailure` | `fun debugCalibrationFailure() {` |
-| 2086 | fun | `closePreview` | `fun closePreview() {` |
-| 2101 | fun | `close` | `fun close() {` |
+| 1224 | class | `Track` | `private class Track(var nx: Float, var ny: Float, val id: Int, var peak: Float, var hits: Int, var misses: Int)` |
+| 1250 | fun | `waitUntilStable` | `private suspend fun waitUntilStable(timeoutMs: Long = 20_000, needMs: Long = 800): Boolean {` |
+| 1269 | fun | `startShakeMonitor` | `private fun startShakeMonitor() {` |
+| 1285 | fun | `updatePreviewParams` | `fun updatePreviewParams(exposureNs: Long, iso: Int) {` |
+| 1294 | fun | `onPreviewSurface` | `fun onPreviewSurface(textureView: TextureView?) {` |
+| 1299 | fun | `refreshPreflight` | `fun refreshPreflight(clock: ClockStatus?) {` |
+| 1348 | fun | `imuShake` | `private fun imuShake(rows: List<ImuRow>, meta: FrameMeta): com.dsh.gyroharness.field.ImuShake.Info? {` |
+| 1354 | fun | `startCapture` | `fun startCapture(textureView: TextureView?, spec: Spec, clock: ClockStatus?) {` |
+| 1950 | fun | `cancelCapture` | `fun cancelCapture() {` |
+| 1960 | fun | `luminanceStats` | `private fun luminanceStats(lum: FloatArray): Pair<Double, Double>? {` |
+| 1980 | fun | `buildSyntheticBundle` | `fun buildSyntheticBundle(): File? {` |
+| 2011 | fun | `deviceInfo` | `private fun deviceInfo(): Map<String, Any?> = linkedMapOf(` |
+| 2021 | fun | `clearCalibrationResult` | `fun clearCalibrationResult() {` |
+| 2030 | fun | `writeExtrinsicBothDirs` | `private fun writeExtrinsicBothDirs(cfg: com.dsh.gyroharness.field.ExtrinsicConfig) {` |
+| 2039 | fun | `confirmPendingExtrinsic` | `fun confirmPendingExtrinsic(): Boolean {` |
+| 2063 | fun | `cancelPendingExtrinsic` | `fun cancelPendingExtrinsic() {` |
+| 2073 | fun | `debugCalibrationFailure` | `fun debugCalibrationFailure() {` |
+| 2089 | fun | `closePreview` | `fun closePreview() {` |
+| 2104 | fun | `close` | `fun close() {` |
 
 ### `android/GnssRecorder.kt`
 
@@ -1929,16 +1930,16 @@
 
 | 行 | 类型 | 名称 | 声明 |
 |---:|---|---|---|
-| 44 | object | `MoonFix` | `object MoonFix {` |
-| 46 | class | `Result` | `data class Result(` |
-| 73 | fun | `solve` | `fun solve(` |
-| 127 | fun | `predAlt` | `fun predAlt(t: Long): Double {` |
-| 136 | class | `Cand` | `data class Cand(val t: Long, val resid: Double)` |
-| 137 | fun | `refine` | `fun refine(t0: Long): Cand {` |
-| 196 | fun | `frame` | `fun frame(a1: DoubleArray, a2: DoubleArray): Array<DoubleArray> {` |
-| 222 | fun | `mv` | `fun mv(m: Array<DoubleArray>, v: DoubleArray) = doubleArrayOf(` |
-| 282 | fun | `diskRatio` | `fun diskRatio(lum: FloatArray, width: Int, height: Int, camera: CameraIntrinsics, approxUtcMs: Long): Double? {` |
-| 290 | fun | `unused` | `private fun unused() = BlindTime` |
+| 50 | object | `MoonFix` | `object MoonFix {` |
+| 52 | class | `Result` | `data class Result(` |
+| 80 | fun | `solve` | `fun solve(` |
+| 136 | fun | `predAlt` | `fun predAlt(t: Long): Double {` |
+| 146 | class | `Cand` | `data class Cand(val t: Long, val resid: Double)` |
+| 147 | fun | `refine` | `fun refine(t0: Long): Cand {` |
+| 208 | fun | `frame` | `fun frame(a1: DoubleArray, a2: DoubleArray): Array<DoubleArray> {` |
+| 234 | fun | `mv` | `fun mv(m: Array<DoubleArray>, v: DoubleArray) = doubleArrayOf(` |
+| 295 | fun | `diskRatio` | `fun diskRatio(lum: FloatArray, width: Int, height: Int, camera: CameraIntrinsics, approxUtcMs: Long): Double? {` |
+| 303 | fun | `unused` | `private fun unused() = BlindTime` |
 
 ### `harness/StarCaptureActivity.kt`
 
@@ -1994,20 +1995,20 @@
 
 | 行 | 类型 | 名称 | 声明 |
 |---:|---|---|---|
-| 28 | object | `SunFix` | `object SunFix {` |
-| 30 | class | `Result` | `data class Result(` |
-| 57 | fun | `solve` | `fun solve(` |
-| 110 | fun | `eph` | `fun eph(t: Long): Moon.Ephemeris? = runCatching { Moon.sunEphemerisAt(t) }.getOrNull()` |
-| 111 | fun | `predAlt` | `fun predAlt(t: Long): Double {` |
-| 121 | class | `Cand` | `data class Cand(val t: Long, val resid: Double)` |
-| 122 | fun | `refine` | `fun refine(t0: Long): Cand {` |
-| 181 | fun | `frame` | `fun frame(a1: DoubleArray, a2: DoubleArray): Array<DoubleArray> {` |
-| 201 | fun | `mv` | `fun mv(m: Array<DoubleArray>, v: DoubleArray) = doubleArrayOf(` |
-| 261 | fun | `matchedFilterSpot` | `fun matchedFilterSpot(` |
-| 282 | fun | `boxSum` | `fun boxSum(cx: Int, cy: Int, r: Int): Double {` |
-| 290 | fun | `area` | `fun area(cx: Int, cy: Int, r: Int): Int {` |
-| 361 | fun | `peakSpot` | `fun peakSpot(lum: FloatArray, w: Int, h: Int, ratio: Float = 0.55f): FittedSpot? {` |
-| 430 | class | `FittedSpot` | `data class FittedSpot(` |
+| 32 | object | `SunFix` | `object SunFix {` |
+| 34 | class | `Result` | `data class Result(` |
+| 62 | fun | `solve` | `fun solve(` |
+| 115 | fun | `eph` | `fun eph(t: Long): Moon.Ephemeris? = runCatching {` |
+| 118 | fun | `predAlt` | `fun predAlt(t: Long): Double {` |
+| 128 | class | `Cand` | `data class Cand(val t: Long, val resid: Double)` |
+| 129 | fun | `refine` | `fun refine(t0: Long): Cand {` |
+| 188 | fun | `frame` | `fun frame(a1: DoubleArray, a2: DoubleArray): Array<DoubleArray> {` |
+| 208 | fun | `mv` | `fun mv(m: Array<DoubleArray>, v: DoubleArray) = doubleArrayOf(` |
+| 269 | fun | `matchedFilterSpot` | `fun matchedFilterSpot(` |
+| 290 | fun | `boxSum` | `fun boxSum(cx: Int, cy: Int, r: Int): Double {` |
+| 298 | fun | `area` | `fun area(cx: Int, cy: Int, r: Int): Int {` |
+| 369 | fun | `peakSpot` | `fun peakSpot(lum: FloatArray, w: Int, h: Int, ratio: Float = 0.55f): FittedSpot? {` |
+| 438 | class | `FittedSpot` | `data class FittedSpot(` |
 
 ### `harness/TwoBodyCalib.kt`
 
@@ -2031,7 +2032,7 @@
 | 57 | fun | `scanFiles` | `fun scanFiles(` |
 | 115 | fun | `toObs` | `fun toObs(samples: List<Sample>): List<TwoBodyCalib.Obs> =` |
 
-主工程合计：**1413** 个声明（fun 1125 / 类型 288）。
+主工程合计：**1414** 个声明（fun 1126 / 类型 288）。
 
 ## 测试与离线工具附录（app/src/test/kotlin）
 
@@ -2746,35 +2747,35 @@
 |---:|---|---|---|
 | 34 | object | `OfflineEvalMain` | `object OfflineEvalMain {` |
 | 38 | fun | `main` | `fun main(args: Array<String>) {` |
-| 111 | class | `Config` | `private class Config(` |
-| 129 | fun | `load` | `fun load(f: File): Config {` |
-| 140 | fun | `one` | `fun one(k: String, d: String): String =` |
-| 142 | fun | `bool` | `fun bool(k: String, d: Boolean) = when (one(k, d.toString()).lowercase(Locale.US)) {` |
-| 178 | fun | `collectInputs` | `private fun collectInputs(cfg: Config): List<File> {` |
-| 203 | fun | `esc` | `private fun esc(s: String): String =` |
-| 206 | fun | `csvRow` | `private fun csvRow(vararg v: Any?): String = v.joinToString(",") { esc(it?.toString() ?: "") }` |
-| 208 | class | `Table` | `private class Table(val headers: List<String>) {` |
-| 210 | fun | `add` | `fun add(vararg v: Any?) { rows.add(v.map { it?.toString() ?: "" }) }` |
-| 211 | fun | `header` | `fun header(): String = csvRow(*headers.toTypedArray())` |
-| 214 | fun | `writeTable` | `private fun writeTable(dir: File, name: String, t: Table): File {` |
-| 224 | fun | `parseCsv` | `private fun parseCsv(line: String): List<String> {` |
-| 248 | fun | `readMaps` | `private fun readMaps(f: File): List<Map<String, String>> {` |
-| 259 | fun | `median` | `private fun median(v: List<Double>): Double = if (v.isEmpty()) Double.NaN else v.sorted()[v.size / 2]` |
-| 260 | fun | `mean` | `private fun mean(v: List<Double>): Double = if (v.isEmpty()) Double.NaN else v.average()` |
-| 261 | fun | `f3` | `private fun f3(x: Double): String = if (x.isNaN()) "" else "%.3f".format(Locale.US, x)` |
-| 262 | fun | `f2` | `private fun f2(x: Double): String = if (x.isNaN()) "" else "%.2f".format(Locale.US, x)` |
-| 263 | fun | `f1` | `private fun f1(x: Double): String = if (x.isNaN()) "" else "%.1f".format(Locale.US, x)` |
-| 267 | fun | `createWorkers` | `private fun createWorkers(cfg: Config, cfgFile: File, zips: List<File>, jobs: Int) {` |
-| 322 | fun | `tableName` | `private fun tableName(mode: String): String = when (mode) {` |
-| 330 | fun | `runTask` | `private fun runTask(cfg: Config, zips: List<File>, dir: File) {` |
-| 342 | fun | `loadCalib` | `private fun loadCalib(cfg: Config): Pair<DeviceCalib, DoubleArray?> {` |
-| 348 | fun | `loadCatalog` | `private fun loadCatalog(cfg: Config): StarCatalog {` |
-| 354 | fun | `setEphemeris` | `private fun setEphemeris(cfg: Config) {` |
-| 366 | fun | `evalStars` | `private fun evalStars(cfg: Config, zips: List<File>, dir: File) {` |
-| 416 | fun | `f0` | `private fun f0(x: Double): String = if (x.isNaN()) "" else "%.0f".format(Locale.US, x)` |
-| 420 | fun | `evalSunMoon` | `private fun evalSunMoon(cfg: Config, zips: List<File>, dir: File, sun: Boolean) {` |
-| 505 | fun | `runInspect` | `private fun runInspect(cfg: Config, zips: List<File>, dir: File) {` |
-| 547 | fun | `writeSummary` | `private fun writeSummary(mode: String, csv: File, out: File) {` |
+| 112 | class | `Config` | `private class Config(` |
+| 131 | fun | `load` | `fun load(f: File): Config {` |
+| 142 | fun | `one` | `fun one(k: String, d: String): String =` |
+| 144 | fun | `bool` | `fun bool(k: String, d: Boolean) = when (one(k, d.toString()).lowercase(Locale.US)) {` |
+| 181 | fun | `collectInputs` | `private fun collectInputs(cfg: Config): List<File> {` |
+| 206 | fun | `esc` | `private fun esc(s: String): String =` |
+| 209 | fun | `csvRow` | `private fun csvRow(vararg v: Any?): String = v.joinToString(",") { esc(it?.toString() ?: "") }` |
+| 211 | class | `Table` | `private class Table(val headers: List<String>) {` |
+| 213 | fun | `add` | `fun add(vararg v: Any?) { rows.add(v.map { it?.toString() ?: "" }) }` |
+| 214 | fun | `header` | `fun header(): String = csvRow(*headers.toTypedArray())` |
+| 217 | fun | `writeTable` | `private fun writeTable(dir: File, name: String, t: Table): File {` |
+| 227 | fun | `parseCsv` | `private fun parseCsv(line: String): List<String> {` |
+| 251 | fun | `readMaps` | `private fun readMaps(f: File): List<Map<String, String>> {` |
+| 262 | fun | `median` | `private fun median(v: List<Double>): Double = if (v.isEmpty()) Double.NaN else v.sorted()[v.size / 2]` |
+| 263 | fun | `mean` | `private fun mean(v: List<Double>): Double = if (v.isEmpty()) Double.NaN else v.average()` |
+| 264 | fun | `f3` | `private fun f3(x: Double): String = if (x.isNaN()) "" else "%.3f".format(Locale.US, x)` |
+| 265 | fun | `f2` | `private fun f2(x: Double): String = if (x.isNaN()) "" else "%.2f".format(Locale.US, x)` |
+| 266 | fun | `f1` | `private fun f1(x: Double): String = if (x.isNaN()) "" else "%.1f".format(Locale.US, x)` |
+| 270 | fun | `createWorkers` | `private fun createWorkers(cfg: Config, cfgFile: File, zips: List<File>, jobs: Int) {` |
+| 325 | fun | `tableName` | `private fun tableName(mode: String): String = when (mode) {` |
+| 333 | fun | `runTask` | `private fun runTask(cfg: Config, zips: List<File>, dir: File) {` |
+| 345 | fun | `loadCalib` | `private fun loadCalib(cfg: Config): Pair<DeviceCalib, DoubleArray?> {` |
+| 351 | fun | `loadCatalog` | `private fun loadCatalog(cfg: Config): StarCatalog {` |
+| 357 | fun | `setEphemeris` | `private fun setEphemeris(cfg: Config) {` |
+| 369 | fun | `evalStars` | `private fun evalStars(cfg: Config, zips: List<File>, dir: File) {` |
+| 419 | fun | `f0` | `private fun f0(x: Double): String = if (x.isNaN()) "" else "%.0f".format(Locale.US, x)` |
+| 423 | fun | `evalSunMoon` | `private fun evalSunMoon(cfg: Config, zips: List<File>, dir: File, sun: Boolean) {` |
+| 518 | fun | `runInspect` | `private fun runInspect(cfg: Config, zips: List<File>, dir: File) {` |
+| 560 | fun | `writeSummary` | `private fun writeSummary(mode: String, csv: File, out: File) {` |
 
 ### `OrientationDebugTest.kt`
 
@@ -3197,4 +3198,4 @@
 | 16 | class | `ZenithFrameTest` | `class ZenithFrameTest {` |
 
 测试/离线工具附录合计：**466** 个声明（fun 291 / 类型 175）。
-全库合计：**1879** 个声明。
+全库合计：**1880** 个声明。

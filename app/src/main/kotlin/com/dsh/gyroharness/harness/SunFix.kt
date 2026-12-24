@@ -4,6 +4,7 @@ package com.dsh.gyroharness.harness
 
 import com.dsh.gyroharness.astro.CameraIntrinsics
 import com.dsh.gyroharness.astro.DeviceFrame
+import com.dsh.gyroharness.astro.EphemerisProvider
 import com.dsh.gyroharness.astro.Moon
 import com.dsh.gyroharness.astro.SkyContext
 import com.dsh.gyroharness.astro.V
@@ -20,7 +21,10 @@ import kotlin.math.tan
  * **太阳定北 + 盲对时**：一帧日面 → 真北 + UTC。
  *
  * 与 [MoonFix] 同构（单天体高度 + 天顶两矢量定姿），区别在：
- * - 星历用 `Moon.sunEphemerisAt`，视半径用 `SUN_RADIUS_KM / distance`；
+ * - 星历用 `EphemerisProvider.sunApparentTopocentric`（DE440s 时含光行时、WGS84 站心视差、
+ *   周年光行差并统一到 TOD；无 DE 时回退 Meeus 地心 TOD），视半径用 `SUN_RADIUS_KM / distance`；
+ * - 高度两边都按“真高度”比较：观测方向先扣大气折射，模型直接使用站心几何高度
+ *   （[Moon.geometricAltitudeRad]，不含折射/视差），不再经 `Moon.altitudeRad` 重复加视差/折射；
  * - **日面检测用峰值法**：ND 滤镜下日面在画面上只有几 px，`fitDisk` 的 Otsu 连通域
  *   在噪声帧上会把整幅噪声当大圆（实测 r=220 px），峰值局部区域可靠得多；
  * - 不做 `MoonQuality` 门控（那套判据是给月相相位/亮部占比用的，太阳恒为满盘）。
@@ -49,7 +53,8 @@ object SunFix {
     private const val DEFAULT_ORIENTATION = 90
 
     /**
-     * @param upCam 天顶在相机系（已扣零偏 + 外参 + 星垂）。
+     * @param upCam 天顶在相机系。生产分支（Activity/离线评测的日月帧）由 `gravityAt` 回退给出：
+     *   只含 active 外参 + 加速度零偏 + AccelMap，**不叠星垂**（星垂只属星光分支）；测试也可传标定后的天顶。
      * @param latDeg 站点纬度（北正）；必需。
      * @param lonDeg 站点经度（东正）；只影响时间。
      * @param approxUtcMs 粗时刻（几小时内即可），用于选上午/下午分支。
@@ -69,7 +74,7 @@ object SunFix {
     ): Result? {
         if (latDeg.isNaN() || latDeg == 0.0) return null
         // 先用**匹配滤波**（用期望日面半径）：ND6 下日面对比度很低，峰值法常失效
-        val eph0 = runCatching { Moon.sunEphemerisAt(approxUtcMs) }.getOrNull()
+        val eph0 = runCatching { EphemerisProvider.sunApparentTopocentric(approxUtcMs, latDeg, lonDeg) }.getOrNull()
         val rExp = if (eph0 != null) tan(Moon.SUN_RADIUS_KM / eph0.distanceKm) * camera.fx else 3.0
         val mf = matchedFilterSpot(lum, width, height, rExp)
         if (mf != null) {
@@ -107,10 +112,12 @@ object SunFix {
         val altTrue = altApp - Moon.refractionRad(altApp)
 
         val site = Moon.Site(Math.toRadians(latDeg), Math.toRadians(lonDeg))
-        fun eph(t: Long): Moon.Ephemeris? = runCatching { Moon.sunEphemerisAt(t) }.getOrNull()
+        fun eph(t: Long): Moon.Ephemeris? = runCatching {
+            EphemerisProvider.sunApparentTopocentric(t, latDeg, lonDeg)
+        }.getOrNull()
         fun predAlt(t: Long): Double {
             val e = eph(t) ?: return Double.NaN
-            return Moon.altitudeRad(site, e, t, SkyContext.at(t).gast)
+            return Moon.geometricAltitudeRad(site, e, SkyContext.at(t).gast)
         }
 
         // 反查时刻：太阳高度角在正午两侧对称（上午/下午各有一个同高时刻）。
@@ -237,6 +244,7 @@ object SunFix {
         }
         notes.add("相机镜头朝向：真北方位 %.1f°（俯仰 %.1f°）".format(viewAz, viewAlt))
         notes.add("UT1−UTC 未建模（|dUT1|<0.9 s）")
+        if (!EphemerisProvider.isDe440sActive()) notes.add("⚠ 旧星历回退：太阳为地心 TOD（不含站心视差/光行时，质量降级）")
 
         val lst = gast + Math.toRadians(lonDeg)
         return Result(
@@ -436,4 +444,3 @@ object SunFix {
         val areaPx: Int,
     )
 }
-

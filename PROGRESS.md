@@ -9323,3 +9323,28 @@ star5615: A 1.598 / B 1.665 / C 1.841   ← 唯一 C 更差的包
 - 顺带修复：`tools/offline/run-offline-eval.ps1` 的相对 `-OutDir` 之前按 .NET 进程目录（工作区根）解析，误在项目外生成 `default-workspace/app/build/...`；已改为按当前 PowerShell 位置解析并清理误建目录；重新用相对 OutDir 跑 `inspect-intrinsics.ps1` 验证输出在 `gyro-harness/app/build/...` 且 CLI（新 mainClass）正常出 1 行 CSV。
 - **验证**：`:app:testDebugUnitTest` → **92 suites / 245 tests / 1 skipped / 0 failures**（121 s，重命名后全量重跑）；`:app:assembleDebug` → `gyroharness-1.64.4-debug.apk`（70,852,220 B）；`adb install -r` 成功，aapt：package `com.dsh.gyroharness` versionCode 152 versionName 1.64.4，launchable-activity `com.dsh.gyroharness.harness.GyroHarnessActivity`；用 `am start -n com.dsh.gyroharness/com.dsh.gyroharness.harness.GyroHarnessActivity` 启动，topResumedActivity 正常、logcat 无 FATAL。测试/离线工具 classpath 无旧包残留（app/src 仅 manifest 注释保留上游对照名）。
 - 隐私审计：公共范围 0 findings（见下方重跑）；仅本地提交，**未 push**。
+
+## 298. 统一日月对时到站心视位置+一致折射；修预览太阳半径；离线日月评测真值站点；重力/竖持误差分解（本地 1.64.5；不推送，2026-12-25）
+
+- 版本：**1.64.5 / versionCode 153**（仅本地；未 push、未动 GitHub Release；远端 main `1822dd5`、tag v1.64.0 未变）。
+- 背景：复核 `sun-…20261220-103805/103913` 仍 −183/−171 s 时发现，太阳计时与星图不是同一条解算路径：星图用 `PlateSolver→Precession.icrsToTod→SolveChain`（姿态+标定后天顶→LST→UTC），太阳用 `SunFix` 高度匹配；两者共享 active 标定、`gravityAt` 回退（日月不叠星垂）、`frameUtc` 与站点，但太阳路径仍用 `Moon.sunEphemerisAt`（DE440s 地心 TOD）+ `Moon.altitudeRad`（又加简化视差+折射），而观测侧已先减折射（重复折射）；`sunApparentTopocentric/moonApparentTopocentric`（上游 0.9.131 §217.1）在主源码中无生产调用者。另确认 §217.1 的 1000× 单位错误（`6378137` m vs km）已在 `JplEphemeris.observerIcr` 修为 `6378.137` km（且太阳路径未调用它），预览太阳半径旧 bug 仍在 `FieldSessionController.kt` 镜像预览一处。
+- **修复 ①：统一站心视位置与折射/视差定义**
+  * `astro/Moon.kt` 新增 `geometricAltitudeRad(site, ephem, gast)`：站心视位置（已含光行时/站心视差/周年光行差、TOD）的几何高度角，**不含大气折射/不再额外加视差**；旧 `altitudeRad`（地心+简化视差+折射）保留给既有调用约定。
+  * `harness/SunFix.kt`：`eph0`/`eph(t)`/`finalEphem` 改 `EphemerisProvider.sunApparentTopocentric(t, latDeg, lonDeg)`；`predAlt` 改为 `Moon.geometricAltitudeRad`；观测 `altApp` 先 `− Moon.refractionRad(altApp)` 得真高度；不再调用 `Moon.altitudeRad`。无 DE 回退时 notes 标质量降级。KDoc 参数更正：生产 upCam 来自 `gravityAt`，不叠星垂。
+  * `harness/MoonFix.kt`：同样改 `EphemerisProvider.moonApparentTopocentric` + `Moon.geometricAltitudeRad`；月亮站心视位置已含约 57′ 视差，模型不再重复加 `hp·cos(alt)`/折射；expectedPx 用站心距离；notes 加旧星历回退标记；KDoc 同步。
+  * `field/Analyzer.kt` 太阳/月亮高度残差分支：期望高度改 `sunApparentTopocentric/moonApparentTopocentric`（truth 站点）的 `geometricAltitudeRad`；`Sight`/轨道解算仍保留地心星历约定不改。其他两体/行星/预览等仍用各自既有模型（未在本轮扩大范围）。
+  * 测试：`EphemerisProviderTest` 新增第 4 个测试 `geometric altitude uses topocentric TOD and does not add refraction`（topoGeom=53.9204°、legacyApparent−geome−refr 差 0.00685°）；原 3 个 provider/topocentric 测试通过。`SunFixTest` 合成、`SunFixRealDataTest`、`SolarUpFallbackTest` 通过。
+- **修复 ②：预览太阳半径**：`android/FieldSessionController.kt` 镜像预览 `rN` 改 `if (isSun) Moon.SUN_RADIUS_KM / body.distanceKm else body.angularRadiusRad`，不再把太阳当月球半径（旧约差 400×；只影响预览框）。
+- **修复 ③：离线日月评测真值站点**：`OfflineEvalMain.Config` 新增 `useTruthSite`（默认 false）；`evalSunMoon` 为每包选 `truth?.lat/lon`（仅可信 gps*/synthetic），回退 cfg，CSV 追加 `site_lat/site_lon/site_source`；`eval-sunmoon.ps1` 新增 `[bool]$UseTruthSite = $true`（默认真值站点；`-UseTruthSite:$false` 用固定 `-Lat/-Lon`）；`run-offline-eval.ps1` 增同名参数并写 config（默认 false，保持 stars 兼容）；`tools/offline/README.md` 同步。
+- **修复 ④：重力/竖持误差分解（测量，不改变生产逻辑）**：
+  * 4 包太阳离线（真值站点、新模型）：**−161 / −149 / −60 / −27 s**（103805/103913/153911/155909），平均 |dT| **99.25 s**、中位 149、最大 |dT| 161 s；`site_source=gnss_truth` 4/4。
+  * 同一批新模型但固定取整站点 30.8/120.7：−172/−160/−53/−21 s，均 101.50 s；真值站点相对取整站点的等效影响 +11/+11/−7/−6 s。
+  * 旧基线（旧 SunFix、取整站点）：−183/−171/−37/+3 s，均 98.5 s；模型修正（旧→新，真值站点）等价 +22.0/+22.2/−23.0/−30.1 s；**12/20 竖持两包改善 ~22 s；12/06 两包因旧模型误差抵消被打破变差 ~23/30 s；四包均值基本不变（98.5→99.25 s）**。不能宣称“修完到秒级”。
+  * 分解（`docs/diagnostics/solar-error-budget-20261225.csv`）：gravity σ = 0.201/0.325/0.158/0.172°；SunFix 输入角度 σ=hypot(0.10°, gravityσ)；重力占模型方差 80.2%/91.4%/71.4%/74.7%，0.10° 底噪占其余。修正后 dT/总σ = 0.94/0.57/0.92/0.40；由残差反推高度偏差 0.212°/0.193°/0.172°/0.081° = 重力 σ 的 1.05/0.59/1.09/0.47 倍。12/20 两包含竖持告警（机头 +Y 仰角 77°/69°）、gravity σ 0.201/0.325°；12/06 无竖持告警、σ 0.158/0.172°。结论：站心/折射/站点修正为 10–30 s 级；残差仍与重力 σ 同量级（0.47–1.09 倍重力σ），重力/竖持是最大单项，但 12/06 非竖持也到 ~1σ，不能全归因于竖持；没有独立相机系真天顶真值，故这是误差预算分解而非硬件级归因。
+  * 报告：`docs/diagnostics/solar-gravity-decomposition-20261225.md`、`docs/diagnostics/solar-path-audit-20261225.md`、`docs/diagnostics/solar-path-audit-20261225-fixed-truthsite/`、`...-fixed-evalsite/`、`solar-path-audit-20261225-moon-smoke/`（旧月亮包 5 份新旧 MoonFix 都 0/5 解出，非本次回归）。
+- **验证**：
+  * 默认全量 `:app:testDebugUnitTest` → **92 suites / 246 tests / 1 skipped / 0 failures**（85.5s；新增 EphemerisProviderTest 第 4 测试）。`Sun1220FixTest` 仍因测试自身只取 `f.upCam`（太阳帧为 null）被 assume 跳过（历史测试待修，不在本轮改动范围）。
+  * `:app:assembleDebug` → `gyroharness-1.64.5-debug.apk`，**70,852,220 B**，SHA-256 `597FD8F8772CCDD799289F95B22378850A33A23EE94B1330DD7DB1C232F6571D`；aapt：versionCode 153/versionName 1.64.5，launchable `com.dsh.gyroharness.harness.GyroHarnessActivity`；`adb install -r` 成功、冷启动 `am start -W` Status ok、ResumedActivity 正常、pid 31474、logcat 无 FATAL。
+  * 离线：`eval-sunmoon -Kind sun` 行为如上；`-UseTruthSite:$false` 验证固定站点；`-Kind moon` 新代码 smoke 旧 5 包 0/5（与 git HEAD 旧 MoonFix 对照同为 0/5）。
+  * 索引/词汇：`FUNCTION_INDEX.md` 主 **1414** + 测试 **466**（新增 `Moon.geometricAltitudeRad`）；`GLOSSARY_SYMBOLS.md` 摘要 547/1414、175/466；GLOSSARY/README/tools/offline README 已更新至 1.64.5/246 tests。隐私审计见提交前结果（公共范围期望仍 0 findings）。
+- 仅本地提交（不 push）；未按 1.64.5 重建 release APK；GitHub Release 仍 1.64.0/148；已知 UI 文案「IMU 陀螺零偏」误标仍待修。

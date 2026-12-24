@@ -6,7 +6,7 @@
 2. **IMU / 相机 / 标定 / 解算术语**（§2）
 3. **业务、界面、数据与发布术语**（§3）
 4. **核心函数/类词汇表（人工整理）**（§4）
-5. **全量函数/类型符号词汇表**：[GLOSSARY_SYMBOLS.md](GLOSSARY_SYMBOLS.md) 由 `tools/build_function_index.py` 对**所有** `fun/class/object/interface` 声明提取 KDoc 摘要生成（主工程 1413 个 + 测试/离线工具 466 个）；逐条按文件/行号/签名/声明查看 [FUNCTION_INDEX.md](FUNCTION_INDEX.md)。
+5. **全量函数/类型符号词汇表**：[GLOSSARY_SYMBOLS.md](GLOSSARY_SYMBOLS.md) 由 `tools/build_function_index.py` 对**所有** `fun/class/object/interface` 声明提取 KDoc 摘要生成（主工程 1414 个 + 测试/离线工具 466 个）；逐条按文件/行号/签名/声明查看 [FUNCTION_INDEX.md](FUNCTION_INDEX.md)。
 
 > 说明：`GLOSSARY_SYMBOLS.md` 中未写 KDoc 的条目摘要为「—」，以 [FUNCTION_INDEX.md](FUNCTION_INDEX.md) 的声明与源码行号为准；本文件 §4 是人工维护的核心 API 速查。
 
@@ -39,7 +39,7 @@
 | 站心 / 地心（topocentric / geocentric） | 相对地面站点/地心；日月站心视差、方位高度使用站点坐标。 |
 | ENU / NED | 东-北-上 / 北-东-下局部地平坐标系；`V`/姿态旋转中常用 ENU。 |
 | 恒星时 / 天体时角 | LST 与天体赤经差决定时角；子午线高度模型用于 SunFix/MoonFix/两体天顶。 |
-| 视位置 / 光行时 / 周年光行差 / 折射 | 站心视位置修正链（`EphemerisProvider.*ApparentTopocentric`、`Refraction`）；星图反投影用 `Refraction.trueDirection`。 |
+| 视位置 / 光行时 / 周年光行差 / 折射 | 站心视位置修正链（`EphemerisProvider.*ApparentTopocentric`、`Refraction`）；星图反投影用 `Refraction.trueDirection`。1.64.5：`SunFix/MoonFix` 与 `Analyzer` 日月残差对照用 `sunApparentTopocentric/moonApparentTopocentric` + `Moon.geometricAltitudeRad`（不含折射；观测侧先扣折射），不再对站心视位置调用会重复加视差/折射的 `Moon.altitudeRad`；`altitudeRad` 仅保留给地心星历+简化视差+视高度的旧调用约定。 |
 | DE440s | NASA/JPL 行星与月球历表（32,726,016 B SPK kernel，覆盖约 1849–2150 年）；`JplEphemeris`/`SpkReader`/`EphemerisProvider` 内置自动安装并统一 Sun/Moon/Planets TOD。 |
 | SPK / DAF / Type 2 | NAIF 历表文件格式（Double Precision Array File）/ Chebyshev 位置多项式段；`SpkReader` 读取。 |
 | Chebyshev（切比雪夫）多项式 | SPK Type 2 用分段切比雪夫多项式逼近位置；`SpkReader` 求值。 |
@@ -181,7 +181,7 @@
 | `StarPairGeometry.consensus` / `starPairAudit` / `rotationFromStarPair` | 星对候选姿态共识与几何审计（诊断/质量）。 |
 | `Solve.kt` 星图匹配工具 / `Triangles` | 星对夹角、星表候选匹配等。 |
 | `DeviceFrame` / `Synthetic` / `FrameAnalyzer` | 相机与设备系旋转；合成场景生成；星点检测 `FrameAnalyzer.analyze`。 |
-| `SunFix.solve` / `MoonFix.solve` / `Moon.*` / `Planets.*` / `StarFix.solve` | 太阳/月亮/行星历表与日月高度解算；星图单帧解算（`StarFix`）。 |
+| `SunFix.solve` / `MoonFix.solve` / `Moon.*` / `Planets.*` / `StarFix.solve` | 太阳/月亮/行星历表与日月高度解算（1.64.5：日月用 DE440s 站心视位置 + `Moon.geometricAltitudeRad`，统一折射/视差口径；星图仍用 `SolveChain`）；星图单帧解算（`StarFix`）。 |
 | `EphemerisProvider.*` / `JplEphemeris` / `SpkReader` / `KernelInstaller` | DE440s 读取/安装/统一星历门面；`Sun/Moon/Planets` 的 TOD/站心 API。 |
 | `Refraction.apparent/trueDirection` / `GravityWindow` / `GravityEstimator` | 折射改正；曝光中点重力窗口/陀螺补偿。 |
 
@@ -213,7 +213,7 @@
 | `BiasCalibrationScreen` / `ProfilesScreen` / `PlumbCalibrationScreen` / `ZenithDiagramScreen` / `ZenithDiagramRenderer` / `ZenithErrorModel` | 任意姿态标定全屏页；成对 Profile；垂线评估；天顶误差示意（模型/渲染/缓存/导出）。 |
 | `SunFix.solve` / `MoonFix.solve` / `GyroNorthSession` / `GyroNorth` / `HoldSession` / `GyroHarnessSession` / `HarnessMath` (`HMat`) / `StarZenithFit` | 日月高度解算；陀螺寻北/守北/台架积分；姿态数学库（Rodrigues/attitudeFromAccelMag/northScreenDeg 等）；星图天顶星垂拟合。 |
 | `Theme.kt` (`HarnessMaterialTheme`, `applyTheme`, `App*` 颜色) / `Kit.kt` (`CompassDial`, `SectionCard`, `Btn`, `StatusChip`) | 深色/夜间琥珀主题与通用 Compose 控件。 |
-| `tools/offline/OfflineEvalMain` / `eval-stars.ps1` / `eval-sunmoon.ps1` / `eval-starpair.ps1` / `inspect-intrinsics.ps1` / `run-offline-eval.ps1` | 离线批量评测 CLI/脚本；`inspect`=内参审计；`stars`=星包对时/寻北；`sun/moon`=日月对时；`starpair`=星对诊断。 |
+| `tools/offline/OfflineEvalMain` / `eval-stars.ps1` / `eval-sunmoon.ps1` / `eval-starpair.ps1` / `inspect-intrinsics.ps1` / `run-offline-eval.ps1` | 离线批量评测 CLI/脚本；`inspect`=内参审计；`stars`=星包对时/寻北；`sun/moon`=日月对时（1.64.5 起 `eval-sunmoon` 默认 `UseTruthSite=true` 逐包用可信 GNSS 真值站点，CSV 追加 `site_lat/site_lon/site_source`；固定站点用 `-UseTruthSite:$false -Lat -Lon`）；`starpair`=星对诊断。 |
 | `tools/build_function_index.py` | 生成本文档索引 `FUNCTION_INDEX.md` 与全量符号词汇表 `GLOSSARY_SYMBOLS.md`。 |
 | `PackageTypeFilter.kt`（`PackageTypeOption` / `PACKAGE_TYPE_OPTIONS` / `PACKAGE_TYPE_KEYS` / `packageTypeLabel` / `PackageTypeFilterRow`） | 采集包/解算界面数据包类型筛选组件（并列图标、可多重勾选）。 |
 | `StarFixDialogs.BundleSheet` / `SessionJointAnalyzer.kindOf` / `Storage.kindOf` | 全屏采集包与解算弹窗；按文件名前缀（sun-/moon-/star-/ext-/cal-/其它）分类采集包。 |

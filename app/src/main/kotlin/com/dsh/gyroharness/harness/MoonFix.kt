@@ -4,6 +4,7 @@ package com.dsh.gyroharness.harness
 
 import com.dsh.gyroharness.astro.BlindTime
 import com.dsh.gyroharness.astro.CameraIntrinsics
+import com.dsh.gyroharness.astro.EphemerisProvider
 import com.dsh.gyroharness.astro.Moon
 import com.dsh.gyroharness.astro.MoonObservation
 import com.dsh.gyroharness.astro.MoonQuality
@@ -40,6 +41,11 @@ import kotlin.math.tan
  * - 需要**已知纬度**（本 App 有定位）；经度只影响时间；
  * - 单帧高度角在"中天附近"时间灵敏度低（dAlt/dt≈0），σ 会变大，会如实报告；
  * - 升/落两个时刻同一高度角：取离设备钟更近的那个，并报告另一个。
+ *
+ * 星历与高度约定（2026-12-25 统一）：用 `EphemerisProvider.moonApparentTopocentric` 得到
+ * 含光行时/站心视差/周年光行差的 TOD 站心视位置；观测高度先扣大气折射，模型直接用
+ * [Moon.geometricAltitudeRad]（不含折射/视差）。不要再对站心视位置调用 `Moon.altitudeRad`
+ * （它会再加一次简化视差与折射）。
  */
 object MoonFix {
 
@@ -64,7 +70,8 @@ object MoonFix {
     private const val DEFAULT_ORIENTATION = 90
 
     /**
-     * @param upCam 天顶在相机系（已扣零偏 + 外参 + 星垂）。
+     * @param upCam 天顶在相机系。生产分支（Activity/离线评测的日月帧）由 `gravityAt` 回退给出：
+     *   只含 active 外参 + 加速度零偏 + AccelMap，**不叠星垂**（星垂只属星光分支）；测试也可传标定后的天顶。
      * @param latDeg 站点纬度（北正）；必需。
      * @param lonDeg 站点经度（东正）；只影响时间。
      * @param approxUtcMs 粗时刻（几小时内即可），用于选升/落分支。
@@ -88,7 +95,9 @@ object MoonFix {
         val minArea = maxOf(32, width * height / 20000)
         val disk = Moon.fitDisk(lum, width, height, minAreaPx = minArea, minRadiusPx = 2.5)
             ?: run { debug("fitDisk=null (minArea=$minArea)"); return null }
-        val ephemApprox = runCatching { Moon.ephemerisAt(approxUtcMs) }.getOrNull() ?: return null
+        val ephemApprox = runCatching {
+            EphemerisProvider.moonApparentTopocentric(approxUtcMs, latDeg, lonDeg)
+        }.getOrNull() ?: return null
         val expectedPx = tan(ephemApprox.angularRadiusRad) * camera.fx
         // 质量门控：云/雾/遮挡/贴边/过曝（沿用原项目 MoonQuality 的判据）
         val obs = MoonObservation(
@@ -125,8 +134,9 @@ object MoonFix {
 
         // 反查时刻：粗扫 ±10 h（2 min 步长），再细化（1 s + 0.05 s）
         fun predAlt(t: Long): Double {
-            val e = runCatching { Moon.ephemerisAt(t) }.getOrNull() ?: return Double.NaN
-            return Moon.altitudeRad(site, e, t, SkyContext.at(t).gast)
+            val e = runCatching { EphemerisProvider.moonApparentTopocentric(t, latDeg, lonDeg) }.getOrNull()
+                ?: return Double.NaN
+            return Moon.geometricAltitudeRad(site, e, SkyContext.at(t).gast)
         }
 
         // 升/落分支选择（2026-12-20 修复，与 SunFix 同款问题）：
@@ -183,7 +193,9 @@ object MoonFix {
         val bestResid = chosen.resid
         val alternative = cands.filter { abs(it.t - finalT) > 10 * 60_000L }
             .minByOrNull { abs(it.t - approxUtcMs) }?.t ?: Long.MIN_VALUE
-        val finalEphem = runCatching { Moon.ephemerisAt(finalT) }.getOrNull() ?: return null
+        val finalEphem = runCatching {
+            EphemerisProvider.moonApparentTopocentric(finalT, latDeg, lonDeg)
+        }.getOrNull() ?: return null
         val gast = SkyContext.at(finalT).gast
 
         // 月心在 ENU（东-北-天）中的方向：方位角自北向东、高度角已扣折射与视差
@@ -261,6 +273,7 @@ object MoonFix {
         }
         notes.add("相机镜头朝向：真北方位 %.1f°（俯仰 %.1f°）".format(viewAz, viewAlt))
         notes.add("UT1−UTC 未建模（|dUT1|<0.9 s）")
+        if (!EphemerisProvider.isDe440sActive()) notes.add("⚠ 旧星历回退：月亮为地心 TOD（不含站心视差/光行时，质量降级）")
 
         val lst = gast + Math.toRadians(lonDeg)
         return Result(
@@ -289,5 +302,4 @@ object MoonFix {
 
     private fun unused() = BlindTime
 }
-
 

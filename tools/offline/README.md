@@ -39,7 +39,8 @@
 | `-NoDE440s` | 关（即默认用 DE440s） | 加此开关回退旧 Meeus/根数，用于 A/B；kernel 默认 app/src/main/assets/de440s.bsp |
 | `-StarPair`（stars）/ `eval-starpair.ps1` | 关 | 打开星对矢量（includeStarPairZenith=true） |
 | `-MinMatched` `-MaxDecErr` | 5 / 1.0 | stars 有效帧门槛；CSV 里所有帧仍会输出，`valid`=0 的不进 summary |
-| `-Lat -Lon` | 30.8 / 120.7 | 太阳/月亮/星图的解算站点（星图用来算对时和真北；默认即当前站点）；`eval-sunmoon` 可改 |
+| `-Lat -Lon` | 30.8 / 120.7 | 星图/通用解算站点；也是太阳/月亮的回退站点。注意默认值是脱敏取整坐标，不是真实采集站点 |
+| `-UseTruthSite`（sun/moon） | `eval-sunmoon` 默认 `true`；`run-offline-eval` 默认 `false` | `true`：逐包优先使用包内**可信 GNSS 真值**站点（`provider` 为 gps*/synthetic 且非 last-known）解算太阳/月亮；无真值回退 `-Lat/-Lon`。CSV 末尾增加 `site_lat,site_lon,site_source`（`gnss_truth` / `config` / `config_fallback_no_truth`）。需要固定站点 A/B 时用 `-UseTruthSite:$false -Lat ... -Lon ...` |
 | `-NtpOffsetMs` | 0 | 只对没有 `utcExposureMidMs` 的旧包（旧太阳包等）在帧墙钟上加钟差；新包 utc 已含曝光中点修正不加 |
 
 ## 说明 / 限制
@@ -48,8 +49,10 @@
 - 星图 `dt_frame_s` = 解出 UTC − 帧 `utcMs`（新包=曝光中点修正 UTC；旧包=墙钟+`NtpOffsetMs`）；`dt_gnss_s` = 解出 UTC − manifest GNSS 真值 `utc_ms`（GNSS 时间戳只到整秒，作为交叉校验参考）。
 - 星表/DE440s 由 CLI 进程显式加载；包 manifest 已有内参/零偏优先使用 manifest 内记录（与生产 FieldAnalyzer 一致）。
 - Sun/Moon 的 CLI 天顶与生产 `solveBundle` 相同：`upModelCam` 有值用其值；太阳/月亮帧（新 Analyzer 无星解时 upModelCam=null）回退 `FieldAnalyzer.gravityAt(...)`（扣零偏+外参，**不**叠星垂）。
+- 1.64.5（2026-12-25）起 `SunFix/MoonFix` 的星历与高度模型统一：用 `EphemerisProvider.sunApparentTopocentric/moonApparentTopocentric`（DE440s：光行时、WGS84 站心视差、周年光行差、TOD）+ `Moon.geometricAltitudeRad`（不含折射）；观测高度先扣折射。旧版“地心 TOD + `Moon.altitudeRad`（又加简化视差+折射）”的重复项已修。回退 Meeus 时 notes 会标注质量降级。**默认 `UseTruthSite=true` 是 1.64.5 的行为**：历史 2026-12-24 的 −183/−171 s 基线用的是取整站点 30.8/120.7；按真值站点+新模型重跑是 −161/−149 s（12/20）、−60/−27 s（12/06），4 包平均 |dT| 99.25 s。误差分解见本地 `docs/diagnostics/solar-gravity-decomposition-20261225.md`。
 - 输出 CSV 为 UTF-8；`notes` 内可能有逗号/引号，按标准 CSV 解析。`summary.txt` 是最常用结论；逐包细节读 CSV。
 - 旧标定（`-Calib old`）只用于 A/B 复现；旧星垂 5.677° 物理上已被新参考系否定。当前默认 `current` 1.169°+0.054°。
 - **Sun/Moon 脚本按现行生产语义不把星垂叠到日月高度上**（星垂只属星光分支）。因此 `eval-sunmoon -Calib old` 的太阳结果 ≠ 旧 1.57 基线：旧版日月路径实际带了旧星垂（−414/−438s）；要精确复现旧基线需要旧版代码/旧星垂叠加，不能用本脚本简单替换。新标定下星垂仅 0.054°，是否叠加对太阳结果影响 ~几秒级。
-- 自检（2026-12-24）：`inspect-intrinsics` 2 包通过；`eval-stars` 2 包 `-Jobs 2` 通过（与新标定逐包结果一致）；`eval-sunmoon -Kind sun` 2 包 `-Jobs 2` 得 −183/−171s；`eval-sunmoon -Kind moon` 4 包中 1 包解出（受月相/质量闸限制，脚本链路正常）；`eval-starpair` 7 包 `-Jobs 4` 全程约 8s（含 Gradle 启动），星对支持 46/46、pair_diff 均值 38.6″。
+- 自检（2026-12-24）：`inspect-intrinsics` 2 包通过；`eval-stars` 2 包 `-Jobs 2` 通过（与新标定逐包结果一致）；`eval-sunmoon -Kind sun` 2 包 `-Jobs 2` 得 −183/−171s（旧模型、取整站点）；`eval-sunmoon -Kind moon` 4 包中 1 包解出（受月相/质量闸限制，脚本链路正常）；`eval-starpair` 7 包 `-Jobs 4` 全程约 8s（含 Gradle 启动），星对支持 46/46、pair_diff 均值 38.6″。
+- 自检（2026-12-25，1.64.5）：`eval-sunmoon -Kind sun` 4 包默认真值站点 → −161/−149/−60/−27 s，`site_source=gnss_truth`，平均 |dT| 99.25 s；加 `-UseTruthSite:$false` 固定 30.8/120.7 → −172/−160/−53/−21 s，site_source=config；两个路径均 4/4 解出。旧版 `MoonFix` 与新版在 5 份旧月亮包上都是 0/5 解出（质量闸/月相限制，非本次回归）。
 - 内参 inspect 模式只读 manifest，不验证实际当前相机/对焦状态，也不能证明畸变影响；畸变影响评估需要用真实帧做星解/reprojection（可把包路径交给 `eval-stars.ps1` 看 rms）。

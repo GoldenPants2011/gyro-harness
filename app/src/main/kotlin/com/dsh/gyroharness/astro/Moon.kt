@@ -372,6 +372,19 @@ object Moon {
         return altTopo + refractionRad(altTopo)
     }
 
+    /**
+     * 站心视位置（已含光行时/站心视差/周年光行差并转到 TOD 的方向）的**几何高度角**（rad），
+     * **不含大气折射**。适合与“观测高度先扣折射得到的真高度”直接比较；不要再调用会叠视差/折射的
+     * [altitudeRad]（[altitudeRad] 是给地心星历 + 简化视差 + 视高度的旧调用约定保留的）。
+     */
+    fun geometricAltitudeRad(site: Site, ephem: Ephemeris, gast: Double): Double {
+        val ha = normPi(gast + site.lonRad - ephem.raRad)
+        return asin(
+            (sin(site.latRad) * sin(ephem.decRad) +
+                cos(site.latRad) * cos(ephem.decRad) * cos(ha)).coerceIn(-1.0, 1.0),
+        )
+    }
+
     /** 月亮方位角（rad，自北向东），供诊断与两体定位用。 */
     fun azimuthRad(site: Site, ephem: Ephemeris, gast: Double): Double {
         val ha = normPi(gast + site.lonRad - ephem.raRad)
@@ -811,5 +824,4 @@ object MoonQuality {
         return Moon.solveOrbit(sights) to dropped
     }
 }
-
 

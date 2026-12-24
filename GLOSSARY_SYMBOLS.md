@@ -178,25 +178,25 @@
 | 923 | fun | `loadPreviewPrefs` | — |
 | 946 | fun | `moonGuidance` | 月亮模式提示：月亮高度/方位（需 GNSS 位置）+ 多历元采集提醒。 |
 | 967 | fun | `startStarProbe` | 找星模式：周期检测，更新识别框与增强预览。 |
-| 1221 | class | `Track` | — |
-| 1247 | fun | `waitUntilStable` | 等到"稳住"再返回：陀螺等级 0 连续保持 [needMs]。 标定采集用它替代固定间隔——手持晃动时不再盲拍。 |
-| 1266 | fun | `startShakeMonitor` | 实时稳定度：每 0.5 s 刷新一次，告诉用户"现在能不能拍"。 |
-| 1282 | fun | `updatePreviewParams` | 用户改曝光/ISO 时同步给预览（仅手动模式下生效）。 |
-| 1291 | fun | `onPreviewSurface` | TextureView 可用/销毁时由 UI 通知，用于补建预览会话。 |
-| 1296 | fun | `refreshPreflight` | — |
-| 1345 | fun | `imuShake` | — |
-| 1351 | fun | `startCapture` | 开始采集。会阻塞在 IO 协程里，逐帧更新 state。 |
-| 1947 | fun | `cancelCapture` | 采集过程中用户取消。 |
-| 1957 | fun | `luminanceStats` | 粗估亮度：返回 (平均, 99 分位)，抽样避免大图开销；空图返回 null。 |
-| 1977 | fun | `buildSyntheticBundle` | 生成一个合成采集包（无真机时验证"导出 → 分析"链路）。 |
-| 2008 | fun | `deviceInfo` | — |
-| 2018 | fun | `clearCalibrationResult` | 用户点掉"标定结果"弹窗后调用。 |
-| 2027 | fun | `writeExtrinsicBothDirs` | 写外参：外部私有目录 + 内部私有目录都写（统一优先级是外部优先， 只写内部会被旧的外部副本盖住——2026-12-14 修复）。 |
-| 2036 | fun | `confirmPendingExtrinsic` | 二次确认：强制写入待定的外参（跳过 3° 映射差门限）。 |
-| 2060 | fun | `cancelPendingExtrinsic` | 取消待写入的外参（保留现有外参）。 |
-| 2070 | fun | `debugCalibrationFailure` | 调试用：模拟一次"外参标定未通过"结果（只走 UI 流程，不拍照）。 |
-| 2086 | fun | `closePreview` | **只关预览/相机**，不取消协程作用域。 离开「星图」页时用这个：`close()` 会把 scope 取消掉，再回来就再也开不出预览 （表现为预览只有底色、没有画面）。 |
-| 2101 | fun | `close` | — |
+| 1224 | class | `Track` | — |
+| 1250 | fun | `waitUntilStable` | 等到"稳住"再返回：陀螺等级 0 连续保持 [needMs]。 标定采集用它替代固定间隔——手持晃动时不再盲拍。 |
+| 1269 | fun | `startShakeMonitor` | 实时稳定度：每 0.5 s 刷新一次，告诉用户"现在能不能拍"。 |
+| 1285 | fun | `updatePreviewParams` | 用户改曝光/ISO 时同步给预览（仅手动模式下生效）。 |
+| 1294 | fun | `onPreviewSurface` | TextureView 可用/销毁时由 UI 通知，用于补建预览会话。 |
+| 1299 | fun | `refreshPreflight` | — |
+| 1348 | fun | `imuShake` | — |
+| 1354 | fun | `startCapture` | 开始采集。会阻塞在 IO 协程里，逐帧更新 state。 |
+| 1950 | fun | `cancelCapture` | 采集过程中用户取消。 |
+| 1960 | fun | `luminanceStats` | 粗估亮度：返回 (平均, 99 分位)，抽样避免大图开销；空图返回 null。 |
+| 1980 | fun | `buildSyntheticBundle` | 生成一个合成采集包（无真机时验证"导出 → 分析"链路）。 |
+| 2011 | fun | `deviceInfo` | — |
+| 2021 | fun | `clearCalibrationResult` | 用户点掉"标定结果"弹窗后调用。 |
+| 2030 | fun | `writeExtrinsicBothDirs` | 写外参：外部私有目录 + 内部私有目录都写（统一优先级是外部优先， 只写内部会被旧的外部副本盖住——2026-12-14 修复）。 |
+| 2039 | fun | `confirmPendingExtrinsic` | 二次确认：强制写入待定的外参（跳过 3° 映射差门限）。 |
+| 2063 | fun | `cancelPendingExtrinsic` | 取消待写入的外参（保留现有外参）。 |
+| 2073 | fun | `debugCalibrationFailure` | 调试用：模拟一次"外参标定未通过"结果（只走 UI 流程，不拍照）。 |
+| 2089 | fun | `closePreview` | **只关预览/相机**，不取消协程作用域。 离开「星图」页时用这个：`close()` 会把 scope 取消掉，再回来就再也开不出预览 （表现为预览只有底色、没有画面）。 |
+| 2104 | fun | `close` | — |
 
 ### `android/GnssRecorder.kt`
 
@@ -557,24 +557,25 @@
 | 290 | fun | `ephemerisAt` | 月亮地心位置：完整 Meeus 第 47 章（60 项经度/距离 + 60 项黄纬）， 含 E 偏心率因子、A1/A2/A3 附加项、章动与真黄赤交角；TT = UTC + ΔT。 精度约 10″（0.003°）量级，旧截断版约 0.02-0.05°。 |
 | 356 | class | `Site` | 测站坐标。 |
 | 362 | fun | `altitudeRad` | 月亮的地平高度角（rad，含视差与大气折射）。 观测者位置未知时就是待求量；解算时反复调用。 |
-| 376 | fun | `azimuthRad` | 月亮方位角（rad，自北向东），供诊断与两体定位用。 |
-| 386 | fun | `refractionRad` | Bennett 大气折射（rad）。 |
-| 400 | class | `Sight` | 一次高度角观测。天体用自身赤经/赤纬/距离描述——同一个解算器既能做 "月亮多历元"（轨道解算），也能做"月亮+太阳/行星同帧双体定位"。 |
-| 410 | class | `Fix` | — |
-| 416 | fun | `solveOrbit` | 用多次长时延观测求位置（轨道解算）：粗网格 + 局部细化，最小化高度角残差。 需要 3 次以上、间隔 1–6 h；间隔太短时 LOP 近乎平行，解会病态。 |
-| 440 | fun | `cost` | — |
-| 494 | class | `DiskFit` | ---------------- 月面圆拟合（非满月也能定中心） ---------------- |
-| 513 | fun | `fitDisk` | 从亮度图拟合月面圆：阈值 → 最大连通域 → 凸包（=月缘弧，排除明暗界线）→ RANSAC 圆。 2026-11-19 验证：半月/娥眉月下圆心误差 ≤0.003R；凸月必须 RANSAC，否则弦会把拟合拉偏。 |
-| 568 | fun | `cross` | — |
-| 674 | fun | `otsu` | — |
-| 700 | fun | `normPi` | — |
-| 706 | fun | `det3x3` | — |
-| 711 | fun | `replaceCol` | — |
-| 716 | class | `MoonObservation` | 一次月亮观测（帧级）：时间、测站无关的高度角、月面拟合结果。 |
-| 738 | object | `MoonQuality` | 帧间质量门控：检测云、雾、遮挡。 判据（2026-11-19 设计）： 1. 拟合半径与星历视半径偏差 >12% → 月面被切开（云/建筑遮挡）或拟合失败； 2. 亮部占比与星历相位差 >0.20 → 有云遮住了部分亮面； 3. 月缘对比度低于同组中位数的 35% → 薄云/雾/剧烈抖动（边缘变软）； 4. 凸包内点占比 <0.55 → 部分遮挡； 5. 视场裁切（月亮贴边）→ 半径不可靠。 |
-| 740 | class | `Verdict` | — |
-| 742 | fun | `check` | — |
-| 777 | fun | `solve` | 过滤 + 解算：返回 (解, 被剔除的帧与原因)。 |
+| 380 | fun | `geometricAltitudeRad` | 站心视位置（已含光行时/站心视差/周年光行差并转到 TOD 的方向）的**几何高度角**（rad）， **不含大气折射**。适合与“观测高度先扣折射得到的真高度”直接比较；不要再调用会叠视差/折射的 [altitudeRad]（[altitudeRad] 是给地心星历 + 简化视差 + 视高度的旧调用约定保留的）。 |
+| 389 | fun | `azimuthRad` | 月亮方位角（rad，自北向东），供诊断与两体定位用。 |
+| 399 | fun | `refractionRad` | Bennett 大气折射（rad）。 |
+| 413 | class | `Sight` | 一次高度角观测。天体用自身赤经/赤纬/距离描述——同一个解算器既能做 "月亮多历元"（轨道解算），也能做"月亮+太阳/行星同帧双体定位"。 |
+| 423 | class | `Fix` | — |
+| 429 | fun | `solveOrbit` | 用多次长时延观测求位置（轨道解算）：粗网格 + 局部细化，最小化高度角残差。 需要 3 次以上、间隔 1–6 h；间隔太短时 LOP 近乎平行，解会病态。 |
+| 453 | fun | `cost` | — |
+| 507 | class | `DiskFit` | ---------------- 月面圆拟合（非满月也能定中心） ---------------- |
+| 526 | fun | `fitDisk` | 从亮度图拟合月面圆：阈值 → 最大连通域 → 凸包（=月缘弧，排除明暗界线）→ RANSAC 圆。 2026-11-19 验证：半月/娥眉月下圆心误差 ≤0.003R；凸月必须 RANSAC，否则弦会把拟合拉偏。 |
+| 581 | fun | `cross` | — |
+| 687 | fun | `otsu` | — |
+| 713 | fun | `normPi` | — |
+| 719 | fun | `det3x3` | — |
+| 724 | fun | `replaceCol` | — |
+| 729 | class | `MoonObservation` | 一次月亮观测（帧级）：时间、测站无关的高度角、月面拟合结果。 |
+| 751 | object | `MoonQuality` | 帧间质量门控：检测云、雾、遮挡。 判据（2026-11-19 设计）： 1. 拟合半径与星历视半径偏差 >12% → 月面被切开（云/建筑遮挡）或拟合失败； 2. 亮部占比与星历相位差 >0.20 → 有云遮住了部分亮面； 3. 月缘对比度低于同组中位数的 35% → 薄云/雾/剧烈抖动（边缘变软）； 4. 凸包内点占比 <0.55 → 部分遮挡； 5. 视场裁切（月亮贴边）→ 半径不可靠。 |
+| 753 | class | `Verdict` | — |
+| 755 | fun | `check` | — |
+| 790 | fun | `solve` | 过滤 + 解算：返回 (解, 被剔除的帧与原因)。 |
 
 ### `astro/Planets.kt`
 
@@ -906,18 +907,18 @@
 | 133 | fun | `analyze` | — |
 | 164 | fun | `solverFor` | — |
 | 218 | fun | `starCandidates` | — |
-| 845 | class | `MoonRef` | — |
-| 976 | class | `SunPeak` | 太阳亮斑检测结果。 |
-| 982 | fun | `detectSunPeak` | 检测太阳（小、可能很暗）：盒式平滑找峰值 → 阈值面积 → 加权质心。 比圆面拟合更适合"日落时只剩几个像素"的太阳；也用于亮太阳。 |
-| 993 | fun | `boxSum` | — |
-| 1029 | fun | `estimateIntrinsics` | 内参兜底：用焦距和像元尺寸推算 fx=fy，主点取中心。 |
-| 1050 | fun | `pickTruth` | 真值选取：**绝不使用系统"最后已知位置"**（provider 以 `:last-known` 结尾）。 优先 manifest 里的实时定位，其次本次会话里最好的实时定位（GPS 优先、精度更优）。 |
-| 1051 | fun | `isSeed` | — |
-| 1063 | fun | `gravityAt` | 取帧时刻附近的 IMU 样本（±0.75 s），静止判决 + 平均得到天顶。 |
-| 1109 | fun | `haversineKm` | — |
-| 1118 | fun | `describeCamera` | — |
-| 1127 | fun | `writeMarkdown` | ---- 报告输出 ---- |
-| 1169 | fun | `writeJson` | — |
+| 855 | class | `MoonRef` | — |
+| 986 | class | `SunPeak` | 太阳亮斑检测结果。 |
+| 992 | fun | `detectSunPeak` | 检测太阳（小、可能很暗）：盒式平滑找峰值 → 阈值面积 → 加权质心。 比圆面拟合更适合"日落时只剩几个像素"的太阳；也用于亮太阳。 |
+| 1003 | fun | `boxSum` | — |
+| 1039 | fun | `estimateIntrinsics` | 内参兜底：用焦距和像元尺寸推算 fx=fy，主点取中心。 |
+| 1060 | fun | `pickTruth` | 真值选取：**绝不使用系统"最后已知位置"**（provider 以 `:last-known` 结尾）。 优先 manifest 里的实时定位，其次本次会话里最好的实时定位（GPS 优先、精度更优）。 |
+| 1061 | fun | `isSeed` | — |
+| 1073 | fun | `gravityAt` | 取帧时刻附近的 IMU 样本（±0.75 s），静止判决 + 平均得到天顶。 |
+| 1119 | fun | `haversineKm` | — |
+| 1128 | fun | `describeCamera` | — |
+| 1137 | fun | `writeMarkdown` | ---- 报告输出 ---- |
+| 1179 | fun | `writeJson` | — |
 
 ### `field/ArbitraryPoseBiasCalibration.kt`
 
@@ -1490,16 +1491,16 @@
 
 | 行 | 类型 | 符号 | 摘要 |
 |---:|---|---|---|
-| 44 | object | `MoonFix` | **月亮定北 + 盲对时**：一帧月面 → 真北 + UTC。 与星图法同构，但用的是"月心方向 + 天顶"两矢量定姿： ``` 月面圆拟合（fitDisk） → 月心在相机系的方向 天顶（标定后的加速度） → 相机系的"上" 月面质量门控（MoonQuality） → 拒绝薄云/遮挡/贴边/过曝 高度角 → 反查时刻（扫描+细化） → UTC 月心+天顶 两矢量 → 相机姿态 → 真北 ``` 为什么必须有专用路径：月亮是**延展天体 |
-| 46 | class | `Result` | — |
-| 73 | fun | `solve` | — |
-| 127 | fun | `predAlt` | 反查时刻：粗扫 ±10 h（2 min 步长），再细化（1 s + 0.05 s） |
-| 136 | class | `Cand` | 升/落分支选择（2026-12-20 修复，与 SunFix 同款问题）： 旧实现在 ±10h 里直接取全局最小残差的粗网格点；月升/月落两个候选都在窗口内时， 粗网格残差的微小差别就可能选到离设备钟 10h 的另一个分支。 现在：±12h 粗扫找全部局部极小 → 各自细化 → 在 ±3h 内的候选里选离设备钟最近的。 |
-| 137 | fun | `refine` | — |
-| 196 | fun | `frame` | 两矢量定姿：相机系 → ENU |
-| 222 | fun | `mv` | — |
-| 282 | fun | `diskRatio` | 月亮是否在画面里（给 UI 提示用）：返回半径/期望半径比，None 表示没检测到。 |
-| 290 | fun | `unused` | — |
+| 50 | object | `MoonFix` | **月亮定北 + 盲对时**：一帧月面 → 真北 + UTC。 与星图法同构，但用的是"月心方向 + 天顶"两矢量定姿： ``` 月面圆拟合（fitDisk） → 月心在相机系的方向 天顶（标定后的加速度） → 相机系的"上" 月面质量门控（MoonQuality） → 拒绝薄云/遮挡/贴边/过曝 高度角 → 反查时刻（扫描+细化） → UTC 月心+天顶 两矢量 → 相机姿态 → 真北 ``` 为什么必须有专用路径：月亮是**延展天体 |
+| 52 | class | `Result` | — |
+| 80 | fun | `solve` | 只含 active 外参 + 加速度零偏 + AccelMap，**不叠星垂**（星垂只属星光分支）；测试也可传标定后的天顶。 |
+| 136 | fun | `predAlt` | 反查时刻：粗扫 ±10 h（2 min 步长），再细化（1 s + 0.05 s） |
+| 146 | class | `Cand` | 升/落分支选择（2026-12-20 修复，与 SunFix 同款问题）： 旧实现在 ±10h 里直接取全局最小残差的粗网格点；月升/月落两个候选都在窗口内时， 粗网格残差的微小差别就可能选到离设备钟 10h 的另一个分支。 现在：±12h 粗扫找全部局部极小 → 各自细化 → 在 ±3h 内的候选里选离设备钟最近的。 |
+| 147 | fun | `refine` | — |
+| 208 | fun | `frame` | 两矢量定姿：相机系 → ENU |
+| 234 | fun | `mv` | — |
+| 295 | fun | `diskRatio` | 月亮是否在画面里（给 UI 提示用）：返回半径/期望半径比，None 表示没检测到。 |
+| 303 | fun | `unused` | — |
 
 ### `harness/StarCaptureActivity.kt`
 
@@ -1555,20 +1556,20 @@
 
 | 行 | 类型 | 符号 | 摘要 |
 |---:|---|---|---|
-| 28 | object | `SunFix` | **太阳定北 + 盲对时**：一帧日面 → 真北 + UTC。 与 [MoonFix] 同构（单天体高度 + 天顶两矢量定姿），区别在： - 星历用 `Moon.sunEphemerisAt`，视半径用 `SUN_RADIUS_KM / distance`； - **日面检测用峰值法**：ND 滤镜下日面在画面上只有几 px，`fitDisk` 的 Otsu 连通域 在噪声帧上会把整幅噪声当大圆（实测 r=220 px），峰值局部区域可 |
-| 30 | class | `Result` | — |
-| 57 | fun | `solve` | — |
-| 110 | fun | `eph` | — |
-| 111 | fun | `predAlt` | — |
-| 121 | class | `Cand` | 反查时刻：太阳高度角在正午两侧对称（上午/下午各有一个同高时刻）。 2026-12-20 修复：旧实现只在 approx±3h 里取"残差最小"的粗网格点；当上午/下午候选都落在 ±3h 内时， 1 分钟网格的微小残差差就会让它选到离设备钟 2h+ 的下午解（103913 包选了 05:17Z 而不是 02:32Z）。 现在：全 ±12h 粗扫找所有局部极小 → 各自细化 → 在 ±3h 内的候选里选离设备钟最近的； ±3h 内没有候选 |
-| 122 | fun | `refine` | — |
-| 181 | fun | `frame` | — |
-| 201 | fun | `mv` | — |
-| 261 | fun | `matchedFilterSpot` | **匹配滤波（top-hat）日面检测**：用期望半径做"内圆均值 − 外环均值"。 对低对比小目标（ND 滤镜下日面/天空只有 1.5–3 倍）比峰值法可靠得多。 |
-| 282 | fun | `boxSum` | — |
-| 290 | fun | `area` | — |
-| 361 | fun | `peakSpot` | 峰值法找日面：从最亮点出发，收集 > 峰值×0.55 的连通像素（4 邻域）， 返回 (质心 x, 质心 y, 等效半径, 峰值)。ND 滤镜下日面只有几 px，这个最稳。 |
-| 430 | class | `FittedSpot` | 峰值法拟合结果。 |
+| 32 | object | `SunFix` | **太阳定北 + 盲对时**：一帧日面 → 真北 + UTC。 与 [MoonFix] 同构（单天体高度 + 天顶两矢量定姿），区别在： - 星历用 `EphemerisProvider.sunApparentTopocentric`（DE440s 时含光行时、WGS84 站心视差、 周年光行差并统一到 TOD；无 DE 时回退 Meeus 地心 TOD），视半径用 `SUN_RADIUS_KM / distance`； - 高度两边都 |
+| 34 | class | `Result` | — |
+| 62 | fun | `solve` | 只含 active 外参 + 加速度零偏 + AccelMap，**不叠星垂**（星垂只属星光分支）；测试也可传标定后的天顶。 |
+| 115 | fun | `eph` | — |
+| 118 | fun | `predAlt` | — |
+| 128 | class | `Cand` | 反查时刻：太阳高度角在正午两侧对称（上午/下午各有一个同高时刻）。 2026-12-20 修复：旧实现只在 approx±3h 里取"残差最小"的粗网格点；当上午/下午候选都落在 ±3h 内时， 1 分钟网格的微小残差差就会让它选到离设备钟 2h+ 的下午解（103913 包选了 05:17Z 而不是 02:32Z）。 现在：全 ±12h 粗扫找所有局部极小 → 各自细化 → 在 ±3h 内的候选里选离设备钟最近的； ±3h 内没有候选 |
+| 129 | fun | `refine` | — |
+| 188 | fun | `frame` | — |
+| 208 | fun | `mv` | — |
+| 269 | fun | `matchedFilterSpot` | **匹配滤波（top-hat）日面检测**：用期望半径做"内圆均值 − 外环均值"。 对低对比小目标（ND 滤镜下日面/天空只有 1.5–3 倍）比峰值法可靠得多。 |
+| 290 | fun | `boxSum` | — |
+| 298 | fun | `area` | — |
+| 369 | fun | `peakSpot` | 峰值法找日面：从最亮点出发，收集 > 峰值×0.55 的连通像素（4 邻域）， 返回 (质心 x, 质心 y, 等效半径, 峰值)。ND 滤镜下日面只有几 px，这个最稳。 |
+| 438 | class | `FittedSpot` | 峰值法拟合结果。 |
 
 ### `harness/TwoBodyCalib.kt`
 
@@ -2731,35 +2732,35 @@
 |---:|---|---|---|
 | 34 | object | `OfflineEvalMain` | 纯 JVM 离线批量评测 CLI（不需要手机；由 tools/offline 下各 PowerShell 脚本调用 :app:offlineEval）。 模式： stars 星光包：FieldAnalyzer(当前标定/星表/DE440s) + SolveChain → 对时误差/天顶赤纬误差/rms starpair 同 stars，并 includeStarPairZenith=true → 输出星对支持数/星对与Wahba矢量差（ |
 | 38 | fun | `main` | — |
-| 111 | class | `Config` | — |
-| 129 | fun | `load` | — |
-| 140 | fun | `one` | — |
-| 142 | fun | `bool` | — |
-| 178 | fun | `collectInputs` | — |
-| 203 | fun | `esc` | ------------------------------------------------------------------ output |
-| 206 | fun | `csvRow` | — |
-| 208 | class | `Table` | — |
-| 210 | fun | `add` | — |
-| 211 | fun | `header` | — |
-| 214 | fun | `writeTable` | — |
-| 224 | fun | `parseCsv` | — |
-| 248 | fun | `readMaps` | — |
-| 259 | fun | `median` | — |
-| 260 | fun | `mean` | — |
-| 261 | fun | `f3` | — |
-| 262 | fun | `f2` | — |
-| 263 | fun | `f1` | — |
-| 267 | fun | `createWorkers` | ------------------------------------------------------------------ workers |
-| 322 | fun | `tableName` | — |
-| 330 | fun | `runTask` | — |
-| 342 | fun | `loadCalib` | — |
-| 348 | fun | `loadCatalog` | — |
-| 354 | fun | `setEphemeris` | — |
-| 366 | fun | `evalStars` | ------------------------------------------------------------------ stars |
-| 416 | fun | `f0` | — |
-| 420 | fun | `evalSunMoon` | ------------------------------------------------------------------ sun/moon |
-| 505 | fun | `runInspect` | ------------------------------------------------------------------ inspect |
-| 547 | fun | `writeSummary` | ------------------------------------------------------------------ summary |
+| 112 | class | `Config` | — |
+| 131 | fun | `load` | — |
+| 142 | fun | `one` | — |
+| 144 | fun | `bool` | — |
+| 181 | fun | `collectInputs` | — |
+| 206 | fun | `esc` | ------------------------------------------------------------------ output |
+| 209 | fun | `csvRow` | — |
+| 211 | class | `Table` | — |
+| 213 | fun | `add` | — |
+| 214 | fun | `header` | — |
+| 217 | fun | `writeTable` | — |
+| 227 | fun | `parseCsv` | — |
+| 251 | fun | `readMaps` | — |
+| 262 | fun | `median` | — |
+| 263 | fun | `mean` | — |
+| 264 | fun | `f3` | — |
+| 265 | fun | `f2` | — |
+| 266 | fun | `f1` | — |
+| 270 | fun | `createWorkers` | ------------------------------------------------------------------ workers |
+| 325 | fun | `tableName` | — |
+| 333 | fun | `runTask` | — |
+| 345 | fun | `loadCalib` | — |
+| 351 | fun | `loadCatalog` | — |
+| 357 | fun | `setEphemeris` | — |
+| 369 | fun | `evalStars` | ------------------------------------------------------------------ stars |
+| 419 | fun | `f0` | — |
+| 423 | fun | `evalSunMoon` | ------------------------------------------------------------------ sun/moon |
+| 518 | fun | `runInspect` | ------------------------------------------------------------------ inspect |
+| 560 | fun | `writeSummary` | ------------------------------------------------------------------ summary |
 
 ### `OrientationDebugTest.kt`
 

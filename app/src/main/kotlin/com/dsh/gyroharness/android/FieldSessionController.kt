@@ -1134,7 +1134,10 @@ class FieldSessionController(private val context: Context) {
                             if (body != null) {
                                 val altDeg = Math.toDegrees(Moon.altitudeRad(site, body, now, gast))
                                 val azDeg = Math.toDegrees(Moon.azimuthRad(site, body, gast))
-                                val rN = (Math.tan(body.angularRadiusRad) * cam.fx / 2048.0)
+                                // 太阳视半径必须用太阳半径 696,340 km；body.angularRadiusRad 固定按月球半径 1,737.4 km 计算。
+                                // 修复对应上游 0.9.131 §217.1「预览太阳视半径误用月球半径」的遗漏点（仅预览框大小，不影响对时）。
+                                val radiusRad = if (isSun) Moon.SUN_RADIUS_KM / body.distanceKm else body.angularRadiusRad
+                                val rN = (Math.tan(radiusRad) * cam.fx / 2048.0)
                                     .toFloat().coerceAtLeast(0.004f)
                                 var detected: PreviewMark? = null
                                 val d = probe.disk
@@ -2113,7 +2116,6 @@ class FieldSessionController(private val context: Context) {
         scope.cancel()
     }
 }
-
 
 
 

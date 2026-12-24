@@ -126,4 +126,31 @@ class EphemerisProviderTest {
             JplEphemeris.uninstall()
         }
     }
+
+    @Test
+    fun `geometric altitude uses topocentric TOD and does not add refraction`() {
+        val kernel = File("src/main/assets/de440s.bsp")
+        assertTrue(JplEphemeris.install(kernel))
+        try {
+            val lat = 30.8
+            val lon = 120.7
+            val site = Moon.Site(Math.toRadians(lat), Math.toRadians(lon))
+            val gast = SkyContext.at(ms).gast
+            val topo = EphemerisProvider.moonApparentTopocentric(ms, lat, lon)
+            val geo = EphemerisProvider.moonGeocentricTod(ms)
+            val geom = Moon.geometricAltitudeRad(site, topo, gast)
+            val ha = gast + site.lonRad - topo.raRad
+            val manual = Math.asin(
+                kotlin.math.sin(site.latRad) * kotlin.math.sin(topo.decRad) +
+                    kotlin.math.cos(site.latRad) * kotlin.math.cos(topo.decRad) * kotlin.math.cos(ha),
+            )
+            assertEquals("geometricAltitude must match the topocentric geometric formula", manual, geom, 1e-12)
+            val legacyApparent = Moon.altitudeRad(site, geo, ms, gast) // geocentric + simplified parallax + refraction
+            val refr = Moon.refractionRad(geom)
+            val diffDeg = deg(legacyApparent - geom - refr)
+            println("GEOM_ALT topoGeom=${deg(geom)} legacyApparent=${deg(legacyApparent)} refr=${deg(refr)} diffDeg=$diffDeg")
+            // 去掉折射后，旧“地心+简化视差”与站心视位置几何高度应在 0.05° 内（月亮视差量级 ~1° 已由 topo 吸收）。
+            assertTrue("legacy apparent altitude minus refraction should approximate topocentric geometric altitude, diff=$diffDeg", kotlin.math.abs(diffDeg) < 0.05)
+        } finally { JplEphemeris.uninstall() }
+    }
 }

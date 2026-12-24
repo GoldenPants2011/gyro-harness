@@ -103,6 +103,7 @@ config.txt（UTF-8，每行 key=value，# 注释；input 可重复）：
  maxDecErr=1.0
  lat=30.8                  # 太阳/月亮解算站点（生产默认当前站点）
  lon=120.7
+ useTruthSite=false         # sun/moon：true 时优先用包内可信 GNSS 真值站点；无真值回退 lat/lon（eval-sunmoon 默认 true）
  ntpOffsetMs=0                  # 仅旧包（无 utcExposureMidMs）回退加钟差
 
 输出（outDir）：star_frames.csv / sun_frames.csv / moon_frames.csv / intrinsics.csv + summary.txt
@@ -124,6 +125,7 @@ config.txt（UTF-8，每行 key=value，# 注释；input 可重复）：
         val lat: Double,
         val lon: Double,
         val ntpOffsetMs: Long,
+        val useTruthSite: Boolean,
     ) {
         companion object {
             fun load(f: File): Config {
@@ -170,6 +172,7 @@ config.txt（UTF-8，每行 key=value，# 注释；input 可重复）：
                     lat = one("lat", "30.8").toDoubleOrNull() ?: 30.8,
                     lon = one("lon", "120.7").toDoubleOrNull() ?: 120.7,
                     ntpOffsetMs = one("ntpOffsetMs", "0").toLongOrNull() ?: 0L,
+                    useTruthSite = bool("useTruthSite", false),
                 )
             }
         }
@@ -424,7 +427,7 @@ config.txt（UTF-8，每行 key=value，# 注释；input 可重复）：
         val t = Table(listOf(
             "package", "frame", "kind", "solved", "utc_frame_ms", "utc_solved_ms", "dt_frame_s",
             "utc_gnss_ms", "dt_gnss_s", "alt_resid_deg", "north_az_deg", "sigma_ms",
-            "gravity_sigma_deg", "quality", "notes",
+            "gravity_sigma_deg", "quality", "notes", "site_lat", "site_lon", "site_source",
         ))
         println("[${if (sun) "sun" else "moon"}] de440s=${JplEphemeris.isInstalled()} calib=${cfg.calib.name} zips=${zips.size}")
         for (zip in zips) {
@@ -436,6 +439,15 @@ config.txt（UTF-8，每行 key=value，# 注释；input 可重复）：
                         accelBiasOverride = calib.accelBias, accelMapOverride = null,
                     )
                     val truth = analysis.truth?.takeIf { it.trusted }
+                    // 2026-12-25：太阳/月亮计时评测优先使用包内可信 GNSS 真值站点，避免像
+                    // 30.8/120.7 这种脱敏取整坐标引入约 7–11 s 的站点偏差；没有可信真值时回退配置站点。
+                    val siteLat = if (cfg.useTruthSite) truth?.lat ?: cfg.lat else cfg.lat
+                    val siteLon = if (cfg.useTruthSite) truth?.lon ?: cfg.lon else cfg.lon
+                    val siteSource = when {
+                        cfg.useTruthSite && truth != null -> "gnss_truth"
+                        cfg.useTruthSite -> "config_fallback_no_truth"
+                        else -> "config"
+                    }
                     val imu = reader.readImu()
                     val metas = reader.frameMetas().associateBy { it.index }
                     val ori = reader.manifest.camera?.sensorOrientation ?: 90
@@ -461,7 +473,7 @@ config.txt（UTF-8，每行 key=value，# 注释；input 可重复）：
                         if (sun) {
                             val s = SunFix.solve(
                                 lum = loaded.luminance, width = loaded.width, height = loaded.height,
-                                camera = cam, upCam = top, latDeg = cfg.lat, lonDeg = cfg.lon,
+                                camera = cam, upCam = top, latDeg = siteLat, lonDeg = siteLon,
                                 approxUtcMs = frameUtc, deviceMs = frameUtc,
                                 sigmaDeg = hypot(0.10, fr.gravitySigmaDeg),
                             )
@@ -474,7 +486,7 @@ config.txt（UTF-8，每行 key=value，# 注释；input 可重复）：
                         } else {
                             val m = MoonFix.solve(
                                 lum = loaded.luminance, width = loaded.width, height = loaded.height,
-                                camera = cam, upCam = top, latDeg = cfg.lat, lonDeg = cfg.lon,
+                                camera = cam, upCam = top, latDeg = siteLat, lonDeg = siteLon,
                                 approxUtcMs = frameUtc, deviceMs = frameUtc,
                                 sigmaDeg = hypot(0.05, fr.gravitySigmaDeg),
                             )
@@ -492,6 +504,7 @@ config.txt（UTF-8，每行 key=value，# 注释；input 可重复）：
                             if (ok) utc else "", f2(dt), truth?.utcMillis ?: "", f2(dtGnss),
                             f3(altResid), if (ok) f2(north) else "", if (ok) f0(sigmaMs) else "",
                             f3(fr.gravitySigmaDeg), quality, notes.replace("\n", " "),
+                            "%.7f".format(Locale.US, siteLat), "%.7f".format(Locale.US, siteLon), siteSource,
                         )
                     }
                 }

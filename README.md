@@ -1,6 +1,6 @@
 # 北辰星图（Gyro Harness）· 星图定北 / 盲对时 / 天文与 IMU 标定
 
-> 包名：**`com.dsh.gyroharness`**（源码根包名/namespace/applicationId 均为 `com.dsh.gyroharness`） · 版本：**1.64.4（versionCode 152，本地修改版；GitHub 已发布 1.64.0/148）** · minSdk 30 / targetSdk 37
+> 包名：**`com.dsh.gyroharness`**（源码根包名/namespace/applicationId 均为 `com.dsh.gyroharness`） · 版本：**1.64.5（versionCode 153，本地修改版；GitHub 已发布 1.64.0/148）** · minSdk 30 / targetSdk 37
 > 入口：`com.dsh.gyroharness.harness.GyroHarnessActivity` · 开源许可：**GPL-3.0-or-later**（见 [LICENSE](LICENSE)）
 > 关键词：星图定北、盲对时、经纬度解算、电子罗盘、IMU 标定、DE440s、HYG 星表、离线评测
 
@@ -26,14 +26,14 @@
 
 ### 1.3 星图定北（核心）
 - **拍照/选取历史采集包 → 星点检测 → 星图识别（Wahba 姿态）→ ICRS→TOD 岁差/章动 → 由重力+相机↔IMU 外参+星垂得到天顶 → `SolveChain` 同时解出真北与 UTC**。
-- 支持**星图盲对时 + 真北**、**太阳法 / 月亮法**（盘心/亮部拟合与日月高度模型）；`SunFix/MoonFix` 在没有星解的日月帧上会回退 `FieldAnalyzer.gravityAt` 求天顶。
+- 支持**星图盲对时 + 真北**、**太阳法 / 月亮法**（盘心/亮部拟合与日月高度模型）；星图走 `SolveChain`（姿态+天顶→LST），太阳/月亮走独立的 `SunFix/MoonFix` 高度拟合（共享 active 标定、重力窗口与帧时间）；`SunFix/MoonFix` 在没有星解的日月帧上会回退 `FieldAnalyzer.gravityAt` 求天顶，**不叠星垂**。1.64.5 起 `SunFix/MoonFix` 统一用 `EphemerisProvider.sunApparentTopocentric/moonApparentTopocentric`（DE440s 光行时、WGS84 站心视差、周年光行差、TOD）与不含折射的 `Moon.geometricAltitudeRad`；观测侧先扣折射，避免旧路径“观测去折射、模型又加视差+折射”的重复；回退旧 Meeus 时在 notes 标记质量降级。
 - 固定内置 **NASA/JPL DE440s**（太阳/月亮/行星统一星历；32.7 MB，首次启动自动复制校验；缺失回退旧 Meeus/根数模型）；默认 **hybrid 星表**（HYG v4.1 自行传播到 J2026.5，按拍摄时刻继续传播），J2000/J2016；三套星表均内置。
 - 站点与对准：当前站点/常用站点（导入文本/JSON）、GNSS 参考对照（同一帧只换站点坐标）；NTP 对时；`utcExposureMidMs` 曝光中点修正 UTC；重力窗口锚定曝光中点+陀螺补偿。
 - **对准辅助实时跟随系统 GPS**：系统 GPS 关闭/无权限（不可用）时即时提示，只暂停方位/高度参考，**仍给出不依赖 GPS 的天体相互角距**；开启等待定位时同样给互角距，获得可信卫星实时定位后给互角距 + 高度/方位参考。各对天体的「相机视场对角固定 82°」是同一相机视场参数，对与对之间不同的是各自角距。`站点与对准` 默认展开。
 - 「星图」页顶部状态条：**预检 / GNSS 真值 / 标定 / 天顶误差示意**。天顶误差示意是独立全屏 overlay，打开后底部主标签隐藏。
 
 ### 1.4 标定（设置 → 标定）
-- **IMU 陀螺零偏（任意姿态拟合）**：6–12 个任意稳定姿态，LM 同时拟合零偏 `b` 与重力模长 `g`；只拟合 `b+g`，不含刻度/轴间（由 AccelMap/星空自标定）；保存前不覆盖旧零偏，保存后锁定防重复。旧六面法/60 秒入口隐藏兼容。
+- **加速度计零偏（任意姿态拟合；界面标题目前仍误写为「IMU 陀螺零偏」，待改文案）**：6–12 个任意稳定姿态，LM 同时拟合加速度计零偏 `b` 与重力模长 `g`；只拟合 `b+g`，不含刻度/轴间（由 AccelMap/星空自标定）；写入 `AccelBiasStore`，保存前不覆盖旧零偏，保存后锁定防重复。旧六面法/60 秒陀螺零偏入口隐藏兼容（两条流程不同）。
 - **相机 ↔ IMU 外参**：星空手眼 8 帧自动解算 + 安全闸；**非星空外参**：垂线外参采集（8 帧手动）与垂线外参评估（选线解算，只保存候选/可建 profile）。
 - **两体天顶拟合 / 星垂评估**：日月高度残差法 + 星图天顶法（ICRS→TOD、光行/折射/重力中点补偿）；按外参指纹联动。
 - **成对 Profile 管理/切换**：外参 + 星垂绑定为 profile，可冻结/新星垂拟合/切换；默认解算使用当前 active profile（旧包内历史标定快照不覆盖当前配置；跨终端复核另议）。
@@ -57,11 +57,11 @@
 ```powershell
 . <你的工具链>/env.ps1               # 激活 JDK21 / Android SDK / Gradle（按本机安装位置调整）
 cd gyro-harness
-.\gradlew.bat :app:assembleDebug    # -> app/build/outputs/apk/debug/gyroharness-1.64.4-debug.apk
+.\gradlew.bat :app:assembleDebug    # -> app/build/outputs/apk/debug/gyroharness-1.64.5-debug.apk
 .\gradlew.bat :app:testDebugUnitTest
 ```
 
-- 默认快测试约 **92 suites / 245 tests**（约 1 分钟；包含算法/回归/核心真机样例、内参合成自检、GNSS 时间安全闸与时钟来源测试；full analysis 诊断类默认排除，用 `-PfullAnalysis=true --tests "com.dsh.gyroharness.XxxTest"` 单独跑）。
+- 默认快测试约 **92 suites / 246 tests**（约 1 分半；包含算法/回归/核心真机样例、内参合成自检、GNSS 时间安全闸与时钟来源测试、站心几何高度与折射一致性测试；full analysis 诊断类默认排除，用 `-PfullAnalysis=true --tests "com.dsh.gyroharness.XxxTest"` 单独跑）。
 - 其它 Gradle 任务：`:app:offlineEval -PofflineConfig=<config.txt>`（PC 离线批量评测 CLI，见 §4）；`:app:assembleRelease`（release 签名，见 §5）；`lint` 可按需运行。
 
 ### 发布签名（release）
@@ -79,7 +79,7 @@ storeType=PKCS12
 
 ```powershell
 .\gradlew.bat :app:assembleRelease
-# -> app/build/outputs/apk/release/gyroharness-1.64.4-release.apk
+# -> app/build/outputs/apk/release/gyroharness-1.64.5-release.apk
 ```
 
 - 当前开发密钥：**RSA 4096**，`SHA384withRSA`，别名 `gyroharness-release`，有效期 **10000 天**（2026-12-24 → 2054-05-11），证书 SHA-256：`D2:F7:52:90:41:68:38:D4:F0:2F:CF:AF:5B:95:FF:1F:E8:D4:24:F2:F5:DB:EF:4E:96:41:62:F7:FE:29:AA:E7`。**keystore 与密码同样要在项目外备份；丢失将无法更新已发布应用。**
@@ -144,9 +144,10 @@ gyro-harness/
 输出目录默认 `docs/diagnostics/offline-<mode>-<时间戳>/`（`-OutDir` 可改）：`summary.txt` + `star_frames.csv` / `sun_frames.csv` / `moon_frames.csv` / `intrinsics.csv`，以及 `config.txt`、`parts/` worker 日志。常用选项与列说明见 **[tools/offline/README.md](tools/offline/README.md)**。
 
 - `eval-stars`：`dt_frame_s = 解出 UTC − 帧 utcMs`（新包=曝光中点修正 UTC；旧包=墙钟 + `NtpOffsetMs`）；`dt_gnss_s = 解出 UTC − manifest GNSS 真值 utc_ms`。只有 `reason==null && matched>=MinMatched && |天顶赤纬误差|<=MaxDecErr` 的帧计入 summary（CSV 输出全部帧）。
-- `eval-sunmoon`：`upModelCam` 有值用其值；太阳/月亮帧没有星解时回退 `FieldAnalyzer.gravityAt`（与 `solveBundle` 相同，不叠星垂）。
+- `eval-sunmoon`：`upModelCam` 有值用其值；太阳/月亮帧没有星解时回退 `FieldAnalyzer.gravityAt`（与 `solveBundle` 相同，不叠星垂）。**1.64.5 起默认 `-UseTruthSite`（`$true`）：对每个包优先使用包内可信 GNSS 真值站点来解太阳/月亮**，避免脱敏取整站点（30.8/120.7）带来的约 7–11 s 等效偏差；无真值时回退 `-Lat/-Lon`，CSV 追加 `site_lat,site_lon,site_source` 列记录实际站点。显式用固定站点时传 `-UseTruthSite:$false -Lat ... -Lon ...`。
 - **星对矢量天顶帮助有限（当前仅诊断）**：见 [reference/star-pair-vector-review.md](reference/star-pair-vector-review.md) 或 `PROGRESS.md` §291。其 `upPairCam` 用 GNSS 真值天顶构造，不能作独立盲对时输入；7 份 12/22 星包实测支持 46/46、pair-Wahba 差均值 38.6″，主要用于错配/姿态异常告警。
-- **历史对时复评摘要**：7 份 12/22 星包旧配置（ext 5.669°+sv 5.677°+stars.bin+无 DE440s）→ 新 active（1.169°+0.054°）+hybrid+DE440s：平均 |dT| **134.4 s → 20.4 s（−85%）**，天顶赤纬误差 0.261°→0.081°，rms 98.8″→87.1″；4 份太阳包旧链路平均 **244.8 s → 98.5 s（−60%）**。改善主要来自新 active 标定与参考系修复；hybrid 对时影响 <0.1 s（rms 91.2→87.1″），DE440s 对太阳对时仅 0–3 s。完整表见 [reference/timing-eval-report-20261224.md](reference/timing-eval-report-20261224.md)。
+- **历史对时复评摘要（2026-12-24 基线）**：7 份 12/22 星包旧配置（ext 5.669°+sv 5.677°+stars.bin+无 DE440s）→ 新 active（1.169°+0.054°）+hybrid+DE440s：平均 |dT| **134.4 s → 20.4 s（−85%）**，天顶赤纬误差 0.261°→0.081°，rms 98.8″→87.1″；4 份太阳包旧链路平均 **244.8 s → 98.5 s（−60%）**。改善主要来自新 active 标定与参考系修复；hybrid 对时影响 <0.1 s（rms 91.2→87.1″），DE440s 对太阳对时仅 0–3 s。完整表见 [reference/timing-eval-report-20261224.md](reference/timing-eval-report-20261224.md)。
+- **1.64.5 太阳路径修正（2026-12-25）**：`SunFix/MoonFix` 统一到站心视位置+一致几何高度、`Analyzer` 日月残差同步、预览太阳半径修正、离线日月评测默认真值站点。按真值站点重跑 4 份太阳包：12/20 竖持两份 **−161/−149 s**（旧基线 −183/−171，各改善约 22 s），12/06 两份 **−60/−27 s**（旧基线 −37/+3，旧模型误差抵消被打破）；4 包平均 |误差| 98.5→**99.25 s**，残差仍约为总 σ 的 0.40–0.94 倍，反推高度偏差为重力 σ 的 0.47–1.09 倍、重力项占模型方差 71–91%。结论：修正了参照系/折射的物理一致性，但未消除分钟级残差；竖持重力仍是最大单项，详见本地 `docs/diagnostics/solar-gravity-decomposition-20261225.md`。
 
 ---
 

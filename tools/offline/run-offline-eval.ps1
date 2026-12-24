@@ -24,6 +24,8 @@ param(
   [double]$MaxDecErr = 1.0,
   [double]$Lat = 30.8,
   [double]$Lon = 120.7,
+  # sun/moon 评测：true=对每个包优先使用包内可信 GNSS 真值站点（无真值回退 Lat/Lon）；false=用 Lat/Lon
+  [bool]$UseTruthSite = $false,
   [long]$NtpOffsetMs = 0,
 
   # 给 inspect 以外模式额外传入的 manifest 不完整包零偏目录（默认测试资源 device-params）
@@ -81,6 +83,7 @@ $lines.Add('minMatched=' + $MinMatched)
 $lines.Add('maxDecErr=' + $MaxDecErr)
 $lines.Add('lat=' + $Lat)
 $lines.Add('lon=' + $Lon)
+$lines.Add('useTruthSite=' + $UseTruthSite)
 $lines.Add('ntpOffsetMs=' + $NtpOffsetMs)
 [System.IO.File]::WriteAllLines($cfgPath, $lines.ToArray(), (New-Object System.Text.UTF8Encoding($false)))
 

@@ -549,10 +549,15 @@ object FieldAnalyzer {
                 val altTrue = altApp - com.dsh.gyroharness.astro.Moon.refractionRad(altApp)
                 val gast = SkyContext.at(meta.utcMs).gast
                 val truthRow = truth ?: continue
-                val expAlt = com.dsh.gyroharness.astro.Moon.altitudeRad(
-                    com.dsh.gyroharness.astro.Moon.Site(Math.toRadians(truthRow.lat), Math.toRadians(truthRow.lon)),
-                    sun, meta.utcMs, gast,
+                // 与 SunFix 2026-12-25 统一：期望高度用站心视位置（光行时/站心视差/周年光行差）
+                // 的 TOD 几何高度；观测已先去折射，模型不能再加视差/折射（旧 altitudeRad 会重复）。
+                val sunTopo = runCatching {
+                    com.dsh.gyroharness.astro.EphemerisProvider.sunApparentTopocentric(meta.utcMs, truthRow.lat, truthRow.lon)
+                }.getOrNull() ?: sun
+                val sunSite = com.dsh.gyroharness.astro.Moon.Site(
+                    Math.toRadians(truthRow.lat), Math.toRadians(truthRow.lon),
                 )
+                val expAlt = com.dsh.gyroharness.astro.Moon.geometricAltitudeRad(sunSite, sunTopo, gast)
                 if (Math.toDegrees(expAlt) < 0.5) continue   // 太阳在地平线以下：不可能是太阳
                 val rd = Math.toDegrees(altTrue - expAlt)
                 // 合理性检查：真太阳的高度残差不会超过 10°（否则是月亮/灯/误检）
@@ -644,10 +649,15 @@ object FieldAnalyzer {
                 moonFrames++
                 val gast = SkyContext.at(meta.utcMs).gast
                 val expAlt = if (truth != null) {
-                    com.dsh.gyroharness.astro.Moon.altitudeRad(
-                        com.dsh.gyroharness.astro.Moon.Site(Math.toRadians(truth.lat), Math.toRadians(truth.lon)),
-                        ephem, meta.utcMs, gast,
+                    // 与 MoonFix 2026-12-25 统一：期望高度用站心视位置（已含视差/光行时/光行差）的几何高度；
+                    // 观测已去折射，模型不再叠 altitudeRad 的简化视差+折射。
+                    val moonSite = com.dsh.gyroharness.astro.Moon.Site(
+                        Math.toRadians(truth.lat), Math.toRadians(truth.lon),
                     )
+                    val moonTopo = runCatching {
+                        com.dsh.gyroharness.astro.EphemerisProvider.moonApparentTopocentric(meta.utcMs, truth.lat, truth.lon)
+                    }.getOrNull() ?: ephem
+                    com.dsh.gyroharness.astro.Moon.geometricAltitudeRad(moonSite, moonTopo, gast)
                 } else Double.NaN
                 val rd = Math.toDegrees(altTrue - expAlt)
                 if (!rd.isNaN()) residDeg.add(rd)
