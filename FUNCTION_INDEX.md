@@ -94,20 +94,21 @@
 | 44 | fun | `earth` | `private fun earth(tdbSec: Double) = add(vec(0, 3, tdbSec), vec(3, 399, tdbSec))` |
 | 45 | fun | `moonGeo` | `private fun moonGeo(tdbSec: Double): DoubleArray = add(vec(3, 301, tdbSec), vec(3, 399, tdbSec), -1.0)` |
 | 46 | fun | `tdbSec` | `private fun tdbSec(utcMs: Long): Double {` |
-| 52 | fun | `eph` | `private fun eph(v: DoubleArray): Moon.Ephemeris {` |
-| 58 | fun | `toTod` | `private fun toTod(v: DoubleArray, utcMs: Long): Moon.Ephemeris {` |
+| 52 | fun | `eph` | `private fun eph(v: DoubleArray, phaseAngleRad: Double = 0.0): Moon.Ephemeris {` |
+| 58 | fun | `toTod` | `private fun toTod(v: DoubleArray, utcMs: Long, phaseAngleRad: Double = 0.0): Moon.Ephemeris {` |
 | 67 | fun | `observerIcr` | `private fun observerIcr(latDeg: Double, lonDeg: Double, ctx: SkyContext, p: Array<DoubleArray>): DoubleArray {` |
 | 92 | fun | `planetSsb` | `private fun planetSsb(body: Planets.Body, tdb: Double): DoubleArray = when (body) {` |
 | 100 | fun | `geocentricVec` | `private fun geocentricVec(body: Planets.Body, utcMs: Long): DoubleArray {` |
 | 105 | fun | `geocentric` | `fun geocentric(body: Planets.Body, utcMs: Long): Moon.Ephemeris = eph(geocentricVec(body, utcMs))` |
 | 108 | fun | `geocentricTod` | `fun geocentricTod(body: Planets.Body, utcMs: Long): Moon.Ephemeris = toTod(geocentricVec(body, utcMs), utcMs)` |
 | 110 | fun | `sunGeocentricTod` | `fun sunGeocentricTod(utcMs: Long): Moon.Ephemeris {` |
-| 116 | fun | `moonGeocentricTod` | `fun moonGeocentricTod(utcMs: Long): Moon.Ephemeris {` |
-| 126 | fun | `topoApparent` | `private fun topoApparent(geoRelEarth: DoubleArray, utcMs: Long, latDeg: Double, lonDeg: Double): Moon.Ephemeris {` |
-| 138 | fun | `lightTimeGeocentric` | `private inline fun lightTimeGeocentric(` |
-| 151 | fun | `apparentTopocentric` | `fun apparentTopocentric(body: Planets.Body, utcMs: Long, latDeg: Double, lonDeg: Double): Moon.Ephemeris {` |
-| 162 | fun | `sunApparentTopocentric` | `fun sunApparentTopocentric(utcMs: Long, latDeg: Double, lonDeg: Double): Moon.Ephemeris {` |
-| 173 | fun | `moonApparentTopocentric` | `fun moonApparentTopocentric(utcMs: Long, latDeg: Double, lonDeg: Double): Moon.Ephemeris {` |
+| 121 | fun | `moonPhaseAngleRad` | `private fun moonPhaseAngleRad(tdb: Double, moonRelEarth: DoubleArray): Double {` |
+| 133 | fun | `moonGeocentricTod` | `fun moonGeocentricTod(utcMs: Long): Moon.Ephemeris {` |
+| 144 | fun | `topoApparent` | `private fun topoApparent(` |
+| 162 | fun | `lightTimeGeocentric` | `private inline fun lightTimeGeocentric(` |
+| 175 | fun | `apparentTopocentric` | `fun apparentTopocentric(body: Planets.Body, utcMs: Long, latDeg: Double, lonDeg: Double): Moon.Ephemeris {` |
+| 186 | fun | `sunApparentTopocentric` | `fun sunApparentTopocentric(utcMs: Long, latDeg: Double, lonDeg: Double): Moon.Ephemeris {` |
+| 197 | fun | `moonApparentTopocentric` | `fun moonApparentTopocentric(utcMs: Long, latDeg: Double, lonDeg: Double): Moon.Ephemeris {` |
 
 ### `astro/ephemeris/KernelInstaller.kt`
 
@@ -2032,7 +2033,7 @@
 | 57 | fun | `scanFiles` | `fun scanFiles(` |
 | 115 | fun | `toObs` | `fun toObs(samples: List<Sample>): List<TwoBodyCalib.Obs> =` |
 
-主工程合计：**1414** 个声明（fun 1126 / 类型 288）。
+主工程合计：**1415** 个声明（fun 1127 / 类型 288）。
 
 ## 测试与离线工具附录（app/src/test/kotlin）
 
@@ -3198,4 +3199,4 @@
 | 16 | class | `ZenithFrameTest` | `class ZenithFrameTest {` |
 
 测试/离线工具附录合计：**466** 个声明（fun 291 / 类型 175）。
-全库合计：**1880** 个声明。
+全库合计：**1881** 个声明。

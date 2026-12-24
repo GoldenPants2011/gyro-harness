@@ -1,6 +1,6 @@
 # 北辰星图（Gyro Harness）· 星图定北 / 盲对时 / 天文与 IMU 标定
 
-> 包名：**`com.dsh.gyroharness`**（源码根包名/namespace/applicationId 均为 `com.dsh.gyroharness`） · 版本：**1.64.5（versionCode 153，本地修改版；GitHub 已发布 1.64.0/148）** · minSdk 30 / targetSdk 37
+> 包名：**`com.dsh.gyroharness`**（源码根包名/namespace/applicationId 均为 `com.dsh.gyroharness`） · 版本：**1.64.6（versionCode 154，本地修改版；GitHub 已发布 1.64.0/148）** · minSdk 30 / targetSdk 37
 > 入口：`com.dsh.gyroharness.harness.GyroHarnessActivity` · 开源许可：**GPL-3.0-or-later**（见 [LICENSE](LICENSE)）
 > 关键词：星图定北、盲对时、经纬度解算、电子罗盘、IMU 标定、DE440s、HYG 星表、离线评测
 
@@ -27,7 +27,7 @@
 ### 1.3 星图定北（核心）
 - **拍照/选取历史采集包 → 星点检测 → 星图识别（Wahba 姿态）→ ICRS→TOD 岁差/章动 → 由重力+相机↔IMU 外参+星垂得到天顶 → `SolveChain` 同时解出真北与 UTC**。
 - 支持**星图盲对时 + 真北**、**太阳法 / 月亮法**（盘心/亮部拟合与日月高度模型）；星图走 `SolveChain`（姿态+天顶→LST），太阳/月亮走独立的 `SunFix/MoonFix` 高度拟合（共享 active 标定、重力窗口与帧时间）；`SunFix/MoonFix` 在没有星解的日月帧上会回退 `FieldAnalyzer.gravityAt` 求天顶，**不叠星垂**。1.64.5 起 `SunFix/MoonFix` 统一用 `EphemerisProvider.sunApparentTopocentric/moonApparentTopocentric`（DE440s 光行时、WGS84 站心视差、周年光行差、TOD）与不含折射的 `Moon.geometricAltitudeRad`；观测侧先扣折射，避免旧路径“观测去折射、模型又加视差+折射”的重复；回退旧 Meeus 时在 notes 标记质量降级。
-- 固定内置 **NASA/JPL DE440s**（太阳/月亮/行星统一星历；32.7 MB，首次启动自动复制校验；缺失回退旧 Meeus/根数模型）；默认 **hybrid 星表**（HYG v4.1 自行传播到 J2026.5，按拍摄时刻继续传播），J2000/J2016；三套星表均内置。
+- 固定内置 **NASA/JPL DE440s**（太阳/月亮/行星统一星历；32.7 MB，首次启动自动复制校验；缺失回退旧 Meeus/根数模型）；默认 **hybrid 星表**（HYG v4.1 自行传播到 J2026.5，按拍摄时刻继续传播），J2000/J2016；三套星表均内置。**1.64.6**：`JplEphemeris` 的月亮 `phaseAngleRad` 不再恒为 0（此前 DE440s 下 `illuminatedFraction` 恒 1.0/满月，`MoonQuality` 会误拒非满月），改由日月地心向量真实计算月相角；旧 5 份月亮包仍因过曝/半径/亮部质量门控无解，需新数据验证月亮对时。
 - 站点与对准：当前站点/常用站点（导入文本/JSON）、GNSS 参考对照（同一帧只换站点坐标）；NTP 对时；`utcExposureMidMs` 曝光中点修正 UTC；重力窗口锚定曝光中点+陀螺补偿。
 - **对准辅助实时跟随系统 GPS**：系统 GPS 关闭/无权限（不可用）时即时提示，只暂停方位/高度参考，**仍给出不依赖 GPS 的天体相互角距**；开启等待定位时同样给互角距，获得可信卫星实时定位后给互角距 + 高度/方位参考。各对天体的「相机视场对角固定 82°」是同一相机视场参数，对与对之间不同的是各自角距。`站点与对准` 默认展开。
 - 「星图」页顶部状态条：**预检 / GNSS 真值 / 标定 / 天顶误差示意**。天顶误差示意是独立全屏 overlay，打开后底部主标签隐藏。
@@ -57,11 +57,11 @@
 ```powershell
 . <你的工具链>/env.ps1               # 激活 JDK21 / Android SDK / Gradle（按本机安装位置调整）
 cd gyro-harness
-.\gradlew.bat :app:assembleDebug    # -> app/build/outputs/apk/debug/gyroharness-1.64.5-debug.apk
+.\gradlew.bat :app:assembleDebug    # -> app/build/outputs/apk/debug/gyroharness-1.64.6-debug.apk
 .\gradlew.bat :app:testDebugUnitTest
 ```
 
-- 默认快测试约 **92 suites / 246 tests**（约 1 分半；包含算法/回归/核心真机样例、内参合成自检、GNSS 时间安全闸与时钟来源测试、站心几何高度与折射一致性测试；full analysis 诊断类默认排除，用 `-PfullAnalysis=true --tests "com.dsh.gyroharness.XxxTest"` 单独跑）。
+- 默认快测试约 **92 suites / 247 tests**（约 1 分 40 秒；包含算法/回归/核心真机样例、内参合成自检、GNSS 时间安全闸与时钟来源测试、站心几何高度/折射一致性、DE440s 月相/亮部占比测试；full analysis 诊断类默认排除，用 `-PfullAnalysis=true --tests "com.dsh.gyroharness.XxxTest"` 单独跑）。
 - 其它 Gradle 任务：`:app:offlineEval -PofflineConfig=<config.txt>`（PC 离线批量评测 CLI，见 §4）；`:app:assembleRelease`（release 签名，见 §5）；`lint` 可按需运行。
 
 ### 发布签名（release）
@@ -79,7 +79,7 @@ storeType=PKCS12
 
 ```powershell
 .\gradlew.bat :app:assembleRelease
-# -> app/build/outputs/apk/release/gyroharness-1.64.5-release.apk
+# -> app/build/outputs/apk/release/gyroharness-1.64.6-release.apk
 ```
 
 - 当前开发密钥：**RSA 4096**，`SHA384withRSA`，别名 `gyroharness-release`，有效期 **10000 天**（2026-12-24 → 2054-05-11），证书 SHA-256：`D2:F7:52:90:41:68:38:D4:F0:2F:CF:AF:5B:95:FF:1F:E8:D4:24:F2:F5:DB:EF:4E:96:41:62:F7:FE:29:AA:E7`。**keystore 与密码同样要在项目外备份；丢失将无法更新已发布应用。**
@@ -148,6 +148,7 @@ gyro-harness/
 - **星对矢量天顶帮助有限（当前仅诊断）**：见 [reference/star-pair-vector-review.md](reference/star-pair-vector-review.md) 或 `PROGRESS.md` §291。其 `upPairCam` 用 GNSS 真值天顶构造，不能作独立盲对时输入；7 份 12/22 星包实测支持 46/46、pair-Wahba 差均值 38.6″，主要用于错配/姿态异常告警。
 - **历史对时复评摘要（2026-12-24 基线）**：7 份 12/22 星包旧配置（ext 5.669°+sv 5.677°+stars.bin+无 DE440s）→ 新 active（1.169°+0.054°）+hybrid+DE440s：平均 |dT| **134.4 s → 20.4 s（−85%）**，天顶赤纬误差 0.261°→0.081°，rms 98.8″→87.1″；4 份太阳包旧链路平均 **244.8 s → 98.5 s（−60%）**。改善主要来自新 active 标定与参考系修复；hybrid 对时影响 <0.1 s（rms 91.2→87.1″），DE440s 对太阳对时仅 0–3 s。完整表见 [reference/timing-eval-report-20261224.md](reference/timing-eval-report-20261224.md)。
 - **1.64.5 太阳路径修正（2026-12-25）**：`SunFix/MoonFix` 统一到站心视位置+一致几何高度、`Analyzer` 日月残差同步、预览太阳半径修正、离线日月评测默认真值站点。按真值站点重跑 4 份太阳包：12/20 竖持两份 **−161/−149 s**（旧基线 −183/−171，各改善约 22 s），12/06 两份 **−60/−27 s**（旧基线 −37/+3，旧模型误差抵消被打破）；4 包平均 |误差| 98.5→**99.25 s**，残差仍约为总 σ 的 0.40–0.94 倍，反推高度偏差为重力 σ 的 0.47–1.09 倍、重力项占模型方差 71–91%。结论：修正了参照系/折射的物理一致性，但未消除分钟级残差；竖持重力仍是最大单项，详见本地 `docs/diagnostics/solar-gravity-decomposition-20261225.md`。
+- **1.64.6 月亮框架修正（2026-12-25）**：DE440s 的 `JplEphemeris.eph()` 旧把 `phaseAngleRad` 固定为 0，导致月亮亮部占比恒 1.0，`MoonFix` 的 `MoonQuality` 会误拒一切非满月。现按日月地心向量计算真实月相角（2026-12-02 实测 DE440s lit=0.4354，Meeus=0.4443）；`EphemerisProviderTest` 5 项通过。旧 5 份 12-02 月亮包仍 0/5 解出，但 debug 显示为过曝（半径偏 +23%…+71%）、亮部偏差或 `fitDisk=null` 的质量门控，不是新框架错误；需合格新月亮包再验证月亮对时。太阳/月亮的真实点阵包实验（旧 DOTGRID 包为 13×9 横向点阵板、非当前 9×13 内参模板；翘曲/离群帧导致内参不稳定）见本地 `docs/diagnostics/dotgrid-real-20261225/README.md`。
 
 ---
 

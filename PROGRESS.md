@@ -9348,3 +9348,23 @@ star5615: A 1.598 / B 1.665 / C 1.841   ← 唯一 C 更差的包
   * 离线：`eval-sunmoon -Kind sun` 行为如上；`-UseTruthSite:$false` 验证固定站点；`-Kind moon` 新代码 smoke 旧 5 包 0/5（与 git HEAD 旧 MoonFix 对照同为 0/5）。
   * 索引/词汇：`FUNCTION_INDEX.md` 主 **1414** + 测试 **466**（新增 `Moon.geometricAltitudeRad`）；`GLOSSARY_SYMBOLS.md` 摘要 547/1414、175/466；GLOSSARY/README/tools/offline README 已更新至 1.64.5/246 tests。隐私审计见提交前结果（公共范围期望仍 0 findings）。
 - 仅本地提交（不 push）；未按 1.64.5 重建 release APK；GitHub Release 仍 1.64.0/148；已知 UI 文案「IMU 陀螺零偏」误标仍待修。
+
+## 299. 复核日月框架：DE440s 月相角写死 0 修复；真实点阵包实验（本地 1.64.6；不推送，2026-12-25）
+
+- 版本：**1.64.6 / versionCode 154**（仅本地；未 push、未动 GitHub Release；远端 main `1822dd5`、tag v1.64.0 未变）。
+- **背景（用户提示）**：12/20 太阳包均为手持拍摄、尚未有三脚架新数据；若日月都有问题可能是计算框架问题；上游统一框架后历史/现有天顶误差应接近；`field-inbox/` 放入 4 份包（2 份点阵相关），可做实验；可本地安装、不要推送。
+- **框架复核结论（月亮）**：发现真实框架缺陷——`JplEphemeris.eph(v)` 此前对所有天体写死 `phaseAngleRad = 0.0`，而 `Moon.Ephemeris.illuminatedFraction=(1+cos(phase))/2`，因此 DE440s 安装后 `moonGeocentricTod` / `moonApparentTopocentric` 的月亮亮部占比恒为 **1.0（满月）**；`MoonFix` 的 `MoonQuality` 用 `|disk.litFraction − expected| ≤ 0.20` 门控，会误拒所有非满月（弦月/凸月）。上游代码同样返回 0，但上游无 `MoonFix/MoonQuality` 调用该字段；harness 旧太阳/月亮高度路径改用 DE440s 后暴露。
+  * 修复 `astro/ephemeris/JplEphemeris.kt`：`eph`/`toTod`/`topoApparent` 增加可选 `phaseAngleRad`；新增 `moonPhaseAngleRad(tdb, moonRelEarth)=acos(unit(−r_m)·unit(r_s−r_m))`（日月地心向量，ICRF 同一参考系）；`moonGeocentricTod` 用 `moonGeo(tdb)` 计算；`moonApparentTopocentric` 用 base `moonGeo(baseTdb)` 的相位（光行时 1.3s 对相位可忽略）随站心视位置传回。太阳/行星仍 0（不使用该字段）。
+  * 测试：`EphemerisProviderTest` 新增第 5 测试 `DE440s moon phase angle carries a real illuminated fraction`；2026-12-02 实测 `geoPhase=1.700435 rad`、`geoLit=0.435362`、`topoLit=0.435362`、`legacyLit=0.444324`，非满月/geo≈topo/与 Meeus 粗一致断言通过；EphemerisProviderTest 5/5。
+  * 旧 5 份 `field-inbox-device/moon-*.zip`（12-02）重跑仍是 **0/5**：临时 debug（测试已删）——033722 盘 r=11.5 vs 期望 6.7 → 半径偏差 71%、lit 0.98 vs 0.435；033953 r=8.2 → 半径 23%、lit 0.88；045405/045456 `fitDisk=null (minArea=157)`；045527 r=9.4 → 半径 41%、lit 0.97。均属过曝/半径/亮部质量门控，不是新框架错；**无合格新月亮包，不能验证月亮对时精度**。报告：`docs/diagnostics/moon-phase-angle-fix-20261225.md`，旧包 eval 输出 `docs/diagnostics/moon-phase-fix-20261225/eval/`。
+- **太阳框架复核**：1.64.5 已统一站心视位置+一致几何高度；本次未发现新的共同公式/时标符号错误（当前太阳真值站点 −161/−149/−60/−27 s，均与 gravity σ 同量级，详见 §298/误差分解）。手持/无三脚架仍是解释 12/20 竖持大残差的最合理主项；等新三脚架/好天气数据再验证，不把旧手持包当算法判决。
+- **真实点阵包实验（`field-inbox/` 4 份：2 份 `cal-…-140058/144209` note=PLUMB_CALIBRATION；2 份 `cal-…-140418/143310` note=DOTGRID_CALIBRATION，app 0.9.109-M2，8 帧 raw16 2048×1536）**：
+  * 这两份 DOTGRID 是 1.61.0 入口「⑤ 点阵板外参（手动 8 帧·60ms/ISO800）」的点阵板采集（`non_star_calibration=dotgrid`），非当前 9×13 竖版内参模板；图中实际 **13 列×9 行=117 点**（横向 A4，四周粗黑条+侧边刻度尺），拍摄含手/大理石地面/反光；143310 纸面较小、点小。
+  * 现生产：机内 `IntrinsicCalibrator.solve` 默认 9×13 → 两份 DOTGRID 各 **0/8** 帧可用（PLUMB 也 0/8 属预期）；桌面 `tools/calibrate_intrinsics.py`（OpenCV；默认 9×13 与显式 13×9）同样 **0/8** 帧可用。原因：模板方向/点数不符、按面积取 top117 含黑条/背景噪声、无纸面 ROI；UI 内参列表按设计排除 DOTGRID（旧点阵板外参包）——未改生产过滤/未放宽质量门。
+  * 离线原型（不进入生产；`docs/diagnostics/dotgrid-real-20261225/`）：纸面 ROI（亮区凸包/最大亮连通域包围盒）+ 圆点 bbox/aspect 过滤 + 面积秩/偏移试选 + 自动 13×9/9×13 排序。140418 得 5/8 有序帧 [0,1,2,4,5]；143310 得 5/8 [0,2,3,4,7]，frame3 最大残差 48.9 px 明显错序/离群。
+  * OpenCV 标定（物点按当前 20mm、13×9；注意旧板实际间距未记录，绝对 fx 受打印尺度线性影响）：
+    - 140418 5 帧：零畸变 fx=2631.13 fy=2633.27 cx=2025.30 cy=1617.63 rms=0.916 px；留一法零畸变出现 fx≤0 病态；k1+k2 fx=2822.75 fy=2825.56 cx=2031.01 cy=1571.03 rms=0.412 px k1=+0.1245/k2=−0.2802，留一法 fx 约 ±45 px。
+    - 143310 clean4（剔 frame3）：零畸变 fx=2987.83 fy=2990.30 cx=2016.05 cy=1559.28 rms=0.789 px；k1+k2 fx=2882.07 fy=2884.86 cx=2031.92 cy=1564.21 rms=0.393 px k1=+0.1682/k2=−0.5689；含 frame3 时零畸变 fx 掉到 2783.22、rms 3.257 px、max 48.9 px。
+    - 两包 clean7 合并：零畸变 fx=2894.93 fy=2899.53 cx=2031.76 cy=1553.90 rms=0.899 px，留一法 fx 2847–2996 px（std 44.4 px）；k1+k2 fx=2876.16 fy=2879.99 cx=2033.28 cy=1561.74 rms=0.405 px k1=+0.1349/k2=−0.3184，fx LOO std 11.2 px，但 k1/k2 在不同包/子集间大幅变化；对照 HAL（fx2937.81/fy2941.71/cx2036.36/cy1564.55，零畸变）零畸变两包分别 −10.4%/+1.7%，不可作为真实焦距。
+  * 结论：真实点阵板在轻微翘曲/凸起、反光、无玻璃压平、点阵板非当前模板/间距未记录的情况下不可靠；原型都显示内参大幅漂移/病态，**不写入设备 calibration 文件**；现有 HAL calibration 保持。生产内参解算器本轮不改，报告与脚本只存本地 `docs/diagnostics/dotgrid-real-20261225/`。
+- **验证**：默认全量 `:app:testDebugUnitTest` → **92 suites / 247 tests / 1 skipped / 0 failures**（100.6s；EphemerisProviderTest 5）；`:app:assembleDebug` → `gyroharness-1.64.6-debug.apk`，**70,868,604 B**，SHA-256 `6638B5DEEFA8B6CB3F9A084561569B10047C77002809E4760286E7DB176FB8A2`；aapt versionCode 154/versionName 1.64.6；`adb install -r` 成功、冷启动 Status ok、topResumedActivity 正常、pid 26965、logcat 无 FATAL；索引/词汇重新生成：主 **1415** + 测试 **466**、摘要 548/1415、175/466；GLOSSARY/README 同步。仅本地提交，**不推送**；release 未按 1.64.6 重建；已知 UI 零偏文案误标仍待修。

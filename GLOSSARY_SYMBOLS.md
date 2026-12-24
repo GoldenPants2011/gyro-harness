@@ -449,12 +449,13 @@
 | 105 | fun | `geocentric` | — |
 | 108 | fun | `geocentricTod` | 行星星历：地球中心几何位置 → TOD 地心方向（仅岁差章动，不含光行时/视差）。 |
 | 110 | fun | `sunGeocentricTod` | — |
-| 116 | fun | `moonGeocentricTod` | — |
-| 126 | fun | `topoApparent` | 站心视方向：输入为“目标在减速时刻相对观测时刻地球中心的 ICRF 向量（km）”。 减去观测时刻 WGS84 椭球站心向量 → 一阶周年光行差 → ICRS→TOD（岁差+章动）。 不含大气折射；太阳角半径请用 696340 km / distanceKm，不能用 Moon.Ephemeris.angularRadiusRad。 |
-| 138 | fun | `lightTimeGeocentric` | 对给定“相对地球中心”的目标函数做光行时迭代，期间地球固定在观测时刻。 |
-| 151 | fun | `apparentTopocentric` | — |
-| 162 | fun | `sunApparentTopocentric` | 太阳站心视位置（TOD）：SSB 太阳在减速时刻 − 观测时刻地球 − WGS84 站心 → 光行差 → TOD。 距离为站心距离（km），可为上层计算太阳视半径 696340 / distanceKm。 |
-| 173 | fun | `moonApparentTopocentric` | 月球站心视位置（TOD）：SSB 月球（0→3 + 3→301）在减速时刻 − 观测时刻地球 − WGS84 站心 → 光行差 → TOD。 距离为站心距离（km）。 |
+| 121 | fun | `moonPhaseAngleRad` | 月相角（rad，0=满月，π=新月）：从月球看“地球方向”与“太阳方向”的夹角。 旧实现所有天体一律返回 0，导致 DE440s 下月亮 illuminatedFraction 恒为 1； MoonFix/MoonQuality 会把不满月误判成亮部偏差过大而拒绝。 |
+| 133 | fun | `moonGeocentricTod` | — |
+| 144 | fun | `topoApparent` | 站心视方向：输入为“目标在减速时刻相对观测时刻地球中心的 ICRF 向量（km）”。 减去观测时刻 WGS84 椭球站心向量 → 一阶周年光行差 → ICRS→TOD（岁差+章动）。 不含大气折射；太阳角半径请用 696340 km / distanceKm，不能用 Moon.Ephemeris.angularRadiusRad。 |
+| 162 | fun | `lightTimeGeocentric` | 对给定“相对地球中心”的目标函数做光行时迭代，期间地球固定在观测时刻。 |
+| 175 | fun | `apparentTopocentric` | — |
+| 186 | fun | `sunApparentTopocentric` | 太阳站心视位置（TOD）：SSB 太阳在减速时刻 − 观测时刻地球 − WGS84 站心 → 光行差 → TOD。 距离为站心距离（km），可为上层计算太阳视半径 696340 / distanceKm。 |
+| 197 | fun | `moonApparentTopocentric` | 月球站心视位置（TOD）：SSB 月球（0→3 + 3→301）在减速时刻 − 观测时刻地球 − WGS84 站心 → 光行差 → TOD。 距离为站心距离（km）。 |
 
 ### `astro/ephemeris/KernelInstaller.kt`
 

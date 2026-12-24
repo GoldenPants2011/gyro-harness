@@ -153,4 +153,24 @@ class EphemerisProviderTest {
             assertTrue("legacy apparent altitude minus refraction should approximate topocentric geometric altitude, diff=$diffDeg", kotlin.math.abs(diffDeg) < 0.05)
         } finally { JplEphemeris.uninstall() }
     }
+
+    @Test
+    fun `DE440s moon phase angle carries a real illuminated fraction`() {
+        val kernel = File("src/main/assets/de440s.bsp")
+        assertTrue(JplEphemeris.install(kernel))
+        try {
+            val lat = 30.8
+            val lon = 120.7
+            val geo = EphemerisProvider.moonGeocentricTod(ms)
+            val topo = EphemerisProvider.moonApparentTopocentric(ms, lat, lon)
+            val legacy = Moon.ephemerisAtLegacy(ms)
+            println("MOON_PHASE ms=$ms geoLit=${geo.illuminatedFraction} topoLit=${topo.illuminatedFraction} legacyLit=${legacy.illuminatedFraction} geoPhase=${geo.phaseAngleRad}")
+            // 2026-12-02 不是满月：旧实现 phaseAngle=0 使 lit=1.0，MoonQuality 会拒绝所有非满月包。
+            assertTrue("DE440s moon illuminatedFraction should not be hard-coded full moon", geo.illuminatedFraction < 0.95)
+            assertTrue("topocentric moon phase should stay close to geocentric", kotlin.math.abs(topo.illuminatedFraction - geo.illuminatedFraction) < 0.05)
+            assertTrue("DE440s moon phase should agree coarsely with legacy Meeus phase", kotlin.math.abs(geo.illuminatedFraction - legacy.illuminatedFraction) < 0.12)
+        } finally {
+            JplEphemeris.uninstall()
+        }
+    }
 }
