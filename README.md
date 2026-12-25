@@ -1,6 +1,6 @@
 # 北辰星图（Gyro Harness）· 星图定北 / 盲对时 / 天文与 IMU 标定
 
-> 包名：**`com.dsh.gyroharness`**（源码根包名/namespace/applicationId 均为 `com.dsh.gyroharness`） · 版本：**1.64.7（versionCode 155，本地修改版；GitHub 已发布 1.64.0/148）** · minSdk 30 / targetSdk 37
+> 包名：**`com.dsh.gyroharness`**（源码根包名/namespace/applicationId 均为 `com.dsh.gyroharness`） · 版本：**1.64.8（versionCode 156，本地修改版；GitHub 已发布 1.64.0/148）** · minSdk 30 / targetSdk 37
 > 入口：`com.dsh.gyroharness.harness.GyroHarnessActivity` · 开源许可：**GPL-3.0-or-later**（见 [LICENSE](LICENSE)）
 > 关键词：星图定北、盲对时、经纬度解算、电子罗盘、IMU 标定、DE440s、HYG 星表、离线评测
 
@@ -27,7 +27,7 @@
 ### 1.3 星图定北（核心）
 - **拍照/选取历史采集包 → 星点检测 → 星图识别（Wahba 姿态）→ ICRS→TOD 岁差/章动 → 由重力+相机↔IMU 外参+星垂得到天顶 → `SolveChain` 同时解出真北与 UTC**。
 - 支持**星图盲对时 + 真北**、**太阳法 / 月亮法**（盘心/亮部拟合与日月高度模型）；星图走 `SolveChain`（姿态+天顶→LST），太阳/月亮走独立的 `SunFix/MoonFix` 高度拟合（共享 active 标定、重力窗口与帧时间）；`SunFix/MoonFix` 在没有星解的日月帧上会回退 `FieldAnalyzer.gravityAt` 求天顶，**不叠星垂**。1.64.5 起 `SunFix/MoonFix` 统一用 `EphemerisProvider.sunApparentTopocentric/moonApparentTopocentric`（DE440s 光行时、WGS84 站心视差、周年光行差、TOD）与不含折射的 `Moon.geometricAltitudeRad`；观测侧先扣折射，避免旧路径“观测去折射、模型又加视差+折射”的重复；回退旧 Meeus 时在 notes 标记质量降级。
-- 固定内置 **NASA/JPL DE440s**（太阳/月亮/行星统一星历；32.7 MB，首次启动自动复制校验；缺失回退旧 Meeus/根数模型）；默认 **hybrid 星表**（HYG v4.1 自行传播到 J2026.5，按拍摄时刻继续传播），J2000/J2016；三套星表均内置。**1.64.6**：`JplEphemeris` 的月亮 `phaseAngleRad` 不再恒为 0（此前 DE440s 下 `illuminatedFraction` 恒 1.0/满月，`MoonQuality` 会误拒非满月），改由日月地心向量真实计算月相角；旧 5 份月亮包仍因过曝/半径/亮部质量门控无解，需新数据验证月亮对时。**1.64.7**：修正岁差 `ζ/z` 顺序（原差约 0.014″）、章动矩阵方向（旧矩阵相对 ERFA 最大错约 19″）与周年光行差地球速度方向（旧 `+90°` 应为 `−90°`，一阶光行差反向约 41″）；修后日月站心视位置相对 Skyfield+DE440s 参考最大残差约 1.9″。
+- 固定内置 **NASA/JPL DE440s**（太阳/月亮/行星统一星历；32.7 MB，首次启动自动复制校验；缺失回退旧 Meeus/根数模型）；默认 **hybrid 星表**（HYG v4.1 自行传播到 J2026.5，按拍摄时刻继续传播），J2000/J2016；三套星表均内置。**1.64.6**：`JplEphemeris` 的月亮 `phaseAngleRad` 不再恒为 0（此前 DE440s 下 `illuminatedFraction` 恒 1.0/满月，`MoonQuality` 会误拒非满月），改由日月地心向量真实计算月相角；旧 5 份月亮包仍因过曝/半径/亮部质量门控无解，需新数据验证月亮对时。**1.64.7**：修正岁差 `ζ/z` 顺序（原差约 0.014″）、章动矩阵方向（旧矩阵相对 ERFA 最大错约 19″）与周年光行差地球速度方向（旧 `+90°` 应为 `−90°`，一阶光行差反向约 41″）；修后日月站心视位置相对 Skyfield+DE440s 参考最大残差约 1.9″。**1.64.8**：修复星图页“拍后放平/转动再解算”时北向指示错误——旧流程在解算完成时才 `northHold.lock(now)`，把当前姿态当拍摄姿态却声明拍摄时的真北；现从按下快门起连续跟踪陀螺并在拍摄时刻记姿态书签，解算结果按同一包书签换算到当前姿态；解算前离开星图页/跟踪中断时不再错误显示北针。
 - 站点与对准：当前站点/常用站点（导入文本/JSON）、GNSS 参考对照（同一帧只换站点坐标）；NTP 对时；`utcExposureMidMs` 曝光中点修正 UTC；重力窗口锚定曝光中点+陀螺补偿。
 - **对准辅助实时跟随系统 GPS**：系统 GPS 关闭/无权限（不可用）时即时提示，只暂停方位/高度参考，**仍给出不依赖 GPS 的天体相互角距**；开启等待定位时同样给互角距，获得可信卫星实时定位后给互角距 + 高度/方位参考。各对天体的「相机视场对角固定 82°」是同一相机视场参数，对与对之间不同的是各自角距。`站点与对准` 默认展开。
 - 「星图」页顶部状态条：**预检 / GNSS 真值 / 标定 / 天顶误差示意**。天顶误差示意是独立全屏 overlay，打开后底部主标签隐藏。
@@ -57,11 +57,11 @@
 ```powershell
 . <你的工具链>/env.ps1               # 激活 JDK21 / Android SDK / Gradle（按本机安装位置调整）
 cd gyro-harness
-.\gradlew.bat :app:assembleDebug    # -> app/build/outputs/apk/debug/gyroharness-1.64.7-debug.apk
+.\gradlew.bat :app:assembleDebug    # -> app/build/outputs/apk/debug/gyroharness-1.64.8-debug.apk
 .\gradlew.bat :app:testDebugUnitTest
 ```
 
-- 默认快测试约 **93 suites / 251 tests**（约 1 分半–2 分；包含算法/回归/核心真机样例、内参合成自检、GNSS 时间安全闸与时钟来源测试、站心几何高度/折射一致性、DE440s 月相/亮部占比测试、ERFA/Skyfield 日月视位置基准；full analysis 诊断类默认排除，用 `-PfullAnalysis=true --tests "com.dsh.gyroharness.XxxTest"` 单独跑）。
+- 默认快测试约 **94 suites / 254 tests**（约 1 分半–2 分；包含算法/回归/核心真机样例、内参合成自检、GNSS 时间安全闸与时钟来源测试、站心几何高度/折射一致性、DE440s 月相/亮部占比测试、ERFA/Skyfield 日月视位置基准、拍后姿态书签/北向指示回归；full analysis 诊断类默认排除，用 `-PfullAnalysis=true --tests "com.dsh.gyroharness.XxxTest"` 单独跑）。
 - 其它 Gradle 任务：`:app:offlineEval -PofflineConfig=<config.txt>`（PC 离线批量评测 CLI，见 §4）；`:app:assembleRelease`（release 签名，见 §5）；`lint` 可按需运行。
 
 ### 发布签名（release）
@@ -79,7 +79,7 @@ storeType=PKCS12
 
 ```powershell
 .\gradlew.bat :app:assembleRelease
-# -> app/build/outputs/apk/release/gyroharness-1.64.7-release.apk
+# -> app/build/outputs/apk/release/gyroharness-1.64.8-release.apk
 ```
 
 - 当前开发密钥：**RSA 4096**，`SHA384withRSA`，别名 `gyroharness-release`，有效期 **10000 天**（2026-12-24 → 2054-05-11），证书 SHA-256：`D2:F7:52:90:41:68:38:D4:F0:2F:CF:AF:5B:95:FF:1F:E8:D4:24:F2:F5:DB:EF:4E:96:41:62:F7:FE:29:AA:E7`。**keystore 与密码同样要在项目外备份；丢失将无法更新已发布应用。**
@@ -150,6 +150,7 @@ gyro-harness/
 - **1.64.5 太阳路径修正（2026-12-25）**：`SunFix/MoonFix` 统一到站心视位置+一致几何高度、`Analyzer` 日月残差同步、预览太阳半径修正、离线日月评测默认真值站点。按真值站点重跑 4 份太阳包：12/20 竖持两份 **−161/−149 s**（旧基线 −183/−171，各改善约 22 s），12/06 两份 **−60/−27 s**（旧基线 −37/+3，旧模型误差抵消被打破）；4 包平均 |误差| 98.5→**99.25 s**，残差仍约为总 σ 的 0.40–0.94 倍，反推高度偏差为重力 σ 的 0.47–1.09 倍、重力项占模型方差 71–91%。结论：修正了参照系/折射的物理一致性，但未消除分钟级残差；竖持重力仍是最大单项，详见本地 `docs/diagnostics/solar-gravity-decomposition-20261225.md`。
 - **1.64.6 月亮框架修正（2026-12-25）**：DE440s 的 `JplEphemeris.eph()` 旧把 `phaseAngleRad` 固定为 0，导致月亮亮部占比恒 1.0，`MoonFix` 的 `MoonQuality` 会误拒一切非满月。现按日月地心向量计算真实月相角（2026-12-02 实测 DE440s lit=0.4354，Meeus=0.4443）；`EphemerisProviderTest` 5 项通过。旧 5 份 12-02 月亮包仍 0/5 解出，但 debug 显示为过曝（半径偏 +23%…+71%）、亮部偏差或 `fitDisk=null` 的质量门控，不是新框架错误；需合格新月亮包再验证月亮对时。太阳/月亮的真实点阵包实验（旧 DOTGRID 包为 13×9 横向点阵板、非当前 9×13 内参模板；翘曲/离群帧导致内参不稳定）见本地 `docs/diagnostics/dotgrid-real-20261225/README.md`。
 - **1.64.7 日月视位置修正（2026-12-25）**：独立核对 DE440s 日月链时发现 `Precession.nutationMatrix` 的旋转符号整体写反（与 ERFA `iauNumat` 最大元素差约 19″）以及 `Aberration.earthVelocity` 把地球公转速度方向取反（应为太阳地心真黄经 `−90°`，旧用 `+90°`，使一阶周年光行差反向约 41″）；同时把 `Precession.matrix` 的 `ζ/z` 左右顺序按 Meeus 21.4 修正（原差约 0.014″）。修后 5 个日期（含春分、夏至、12 月观测日）太阳/月亮站心视位置相对 Skyfield 1.55 + 同一 DE440s 最大角差约 **1.9″**（修前约 28″/60″）；GMST 与 ERFA 差 <0.0001″，GAST 差约 0.5–1.1″（20 项章动截断所致）；残差主要来自 20 项章动截断、年平均 β 光行差近似、未含 UT1−UTC/EOP。真实太阳包 dT 变化约 1–3 s（4 份旧基准平均 |dT| 99.25→100.00 s），星图样本 mean |dT| 10.40→8.66 s；不改变“剩余约 100 s 误差主要来自手持重力”的结论。详见本地 `docs/diagnostics/astro-corrections-20261225.md`。
+- **1.64.8 拍后放平再解算的北向指示修复（2026-12-25）**：三份 1.64.7 `STARFIX-SUN` 单帧包（12/25 14:57:30/14:59:17/15:00:23）离线复算太阳法解分别为 136.00°/120.39°/128.39°、dT −88/+23/−19 s，均 solved；第一份设备日志 14:57:33.315 拍摄、14:57:52.434 才解算（约 19 s），其间用户把手机放平。旧 `northHold` 只在解算完成时 `reset()+lock(now)` 并用当前姿态作参考，却仍声明拍摄时真北；拍后放平/转动的角度全部丢失（第一份按最短倾转放平估算 +Y 方位 136°→约164.6°，误差约28.6°；带水平转动更大）。根因不在星历/重力：三份包 IMU 在曝光前后约 3 s 均静止（窗口 ±0.75 s 干净），Zip 只保留拍摄窗口、拍后姿态无法从包内重建。修复：`HoldSession` 新增连续跟踪状态/方位书签/间隙计数与 `declareNorthAtMark`；`GyroHarnessActivity` 在按下快门即开始（或延续）陀螺跟踪并将书签绑定到新包，解算后按该包书签把拍摄真北换算到当前姿态，绝不再重新 lock 当前姿态；同页多次拍摄可分别绑定，离开星图页/跟踪有间隙/历史包不显示错误北针并提示重拍；“去守北”带入当前姿态换算值。`NorthCaptureTrackingTest` 3 项（旧流程 136° 仍报 136° 的复现、新流程转 90° 应报 226°/+134°、书签倾斜与间隙）；默认 **94 suites / 254 tests / 1 skipped / 0 failures**；debug `gyroharness-1.64.8-debug.apk` 70,868,604 B，SHA-256 `2562E782A76195123221784FCDE95F9676DD443F3F1132C58235F170FB0789FF`，versionCode 156/1.64.8。详见本地 `docs/diagnostics/north-after-capture-20261225/README.md`。
 
 ---
 

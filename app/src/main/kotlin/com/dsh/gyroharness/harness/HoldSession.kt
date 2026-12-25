@@ -294,6 +294,41 @@ class HoldSession(p: Params = Params()) {
         }
     }
 
+    /** 是否正在连续跟踪（HOLDING）；只有 HOLDING 时 gyro 才会积分。 */
+    val isTracking: Boolean
+        get() = synchronized(lock) { phase == Phase.HOLDING }
+
+    /** 当前跟踪帧内设备 +Y 轴的相对方位（度，零点任意）；未跟踪返回 NaN。拍摄时刻记书签用。 */
+    fun trackAzimuthDeg(): Double {
+        synchronized(lock) {
+            val r = currentR() ?: return Double.NaN
+            return HMat.azimuthDeg(r)
+        }
+    }
+
+    /** 已发生的陀螺积分间隙数；书签前后数量不同说明跟踪中断过，不能用于姿态换算。 */
+    fun integrationGaps(): Int = synchronized(lock) { gaps }
+
+    /**
+     * 把“某次拍摄时刻的真北方位 + 当时相对方位书签”绑定到当前连续跟踪帧。
+     *
+     * 之后 [snapshot] 的北针/机头真北自动包含从拍摄时刻到现在的转动（放平、转身等）。
+     * 旧做法是在解算完成时重新 lock()：它把当前姿态当成拍摄姿态，若用户拍后放平/转动，
+     * 北针会固定偏向拍摄时的机头方位，可能错几十度。
+     */
+    fun declareNorthAtMark(northAzAtMarkDeg: Double, markAzimuthDeg: Double): Boolean {
+        synchronized(lock) {
+            if (phase != Phase.HOLDING) return false
+            if (northAzAtMarkDeg.isNaN() || markAzimuthDeg.isNaN()) return false
+            currentR() ?: return false
+            // refAz 是 snapshot 里 dev 的零点。把零点换成拍摄时刻书签后，
+            // dev = wrap(az_now - markAz) 就是相对拍摄姿态的转动，declared 仍保持拍摄时的真北值。
+            refAz = markAzimuthDeg
+            declaredAzDeg = ((northAzAtMarkDeg % 360.0) + 360.0) % 360.0
+            return true
+        }
+    }
+
     fun takeRaw(): List<RawRow> = synchronized(lock) { ArrayList(raw) }
 
     // ------------------------------------------------------------------ 解算
@@ -435,7 +470,6 @@ class HoldSession(p: Params = Params()) {
         private fun unusedMaxGuard(a: Int): Int = max(a, 0)
     }
 }
-
 
 
 

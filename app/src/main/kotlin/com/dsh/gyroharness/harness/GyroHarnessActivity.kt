@@ -143,6 +143,65 @@ class GyroHarnessActivity : ComponentActivity(), SensorEventListener, TextureVie
     private val northHold by lazy { HoldSession(HoldSession.Params(stillGateMs = 0)) }
     private val northUntilMs = mutableStateOf(0L)
 
+    /** 拍摄时刻的姿态书签（相对方位 + 当时积分间隙数）；解算结果只能与对应包绑定。 */
+    private data class NorthCaptureMark(val azimuthDeg: Double, val gaps: Int)
+    private val northMarks = LinkedHashMap<String, NorthCaptureMark>()
+    private var pendingNorthMark: NorthCaptureMark? = null
+    private var northBaseZipName: String? = null
+
+    /**
+     * 按下快门时开始/继续连续跟踪姿态，并在拍摄时刻记书签。
+     * 不能等到解算完成才 lock：那时用户可能已把手机放平/转动，lock 会把当前姿态当成拍摄姿态。
+     */
+    private fun beginNorthTrackingForCapture() {
+        northUntilMs.value = 0L
+        northBaseZipName = fieldState.value.bundleZip?.name
+        pendingNorthMark = null
+        val continuous = northHold.isTracking && northHold.integrationGaps() == 0
+        if (!continuous) {
+            northHold.reset()
+            northMarks.clear()
+            northHold.declaredAzDeg = Double.NaN
+            northHold.lock(SystemClock.elapsedRealtimeNanos())
+        }
+        val az = northHold.trackAzimuthDeg()
+        if (!az.isNaN()) {
+            pendingNorthMark = NorthCaptureMark(az, northHold.integrationGaps())
+        }
+    }
+
+    /**
+     * 把解算出的“拍摄姿态真北”换算到当前手机姿态并开启 60 s 北向指示。
+     * 必须存在同一包的拍摄书签且陀螺从拍摄到当前无间隙；否则返回 false，绝不拿拍摄方位冒充当前方位。
+     */
+    private fun activateNorthForResult(northAzDeg: Double, zipName: String?): Boolean {
+        val name = zipName ?: return false
+        var mark = northMarks[name]
+        if (mark == null) {
+            // 极端竞态兜底：打包状态尚未回流到 UI 时用户已点了“解算最新包”。
+            // 新包名带时间戳且按字典序晚于拍摄前的旧包，只把待绑定书签交给这样的新包。
+            val pm = pendingNorthMark
+            if (pm != null && name != northBaseZipName && name > (northBaseZipName ?: "")) {
+                northMarks[name] = pm
+                pendingNorthMark = null
+                mark = pm
+            }
+        }
+        mark ?: return false
+        if (!northHold.isTracking || northHold.integrationGaps() != mark.gaps) return false
+        if (!northHold.declareNorthAtMark(northAzDeg, mark.azimuthDeg)) return false
+        northUntilMs.value = System.currentTimeMillis() + 60_000L
+        return true
+    }
+
+    /** 当前姿态真北（用于“去守北”带过去），无法连续换算时返回 NaN。 */
+    private fun trackedCurrentAzimuth(northAzDeg: Double, zipName: String?): Double {
+        val mark = zipName?.let { northMarks[it] } ?: return Double.NaN
+        if (!northHold.isTracking || northHold.integrationGaps() != mark.gaps) return Double.NaN
+        if (!northHold.declareNorthAtMark(northAzDeg, mark.azimuthDeg)) return Double.NaN
+        return northHold.trueAzimuthDeg()
+    }
+
     private var gyroScale = 1.0
     private var deviceCalib: DeviceCalib? = null
     private val notice = mutableStateOf<String?>(null)
@@ -459,6 +518,14 @@ class GyroHarnessActivity : ComponentActivity(), SensorEventListener, TextureVie
                 fieldState.value = st
                 if (lastEpoch >= 0 && st.previewEpoch != lastEpoch) previewView = null
                 lastEpoch = st.previewEpoch
+                // 打包完成后，把快门时刻的姿态书签绑定到新生成的包名；只有同一包的解算结果才能使用它。
+                val pm = pendingNorthMark
+                val bz = st.bundleZip
+                if (pm != null && st.phase == "PACKAGED" && bz != null && bz.name != northBaseZipName) {
+                    northMarks[bz.name] = pm
+                    pendingNorthMark = null
+                    while (northMarks.size > 8) northMarks.remove(northMarks.keys.first())
+                }
             }
         }
 
@@ -476,6 +543,15 @@ class GyroHarnessActivity : ComponentActivity(), SensorEventListener, TextureVie
                 while (true) {
                     hubTick = SystemClock.elapsedRealtime()
                     delay(60)
+                }
+            }
+            // 离开星图页后传感器不再喂 northHold；清掉跟踪与书签，避免回来时把旧姿态/大间隙当连续跟踪。
+            LaunchedEffect(mode.value) {
+                if (mode.value != 3) {
+                    northHold.reset()
+                    northUntilMs.value = 0L
+                    northMarks.clear()
+                    pendingNorthMark = null
                 }
             }
             val st = fieldState.value
@@ -782,6 +858,8 @@ class GyroHarnessActivity : ComponentActivity(), SensorEventListener, TextureVie
                         refLat.value = Double.NaN
                         refLon.value = Double.NaN
                         resultSteep.value = false
+                        // 拍摄动作本身立即清掉旧北针，并从此刻开始连续跟踪姿态（含随后放平/转动的全过程）。
+                        beginNorthTrackingForCapture()
                         syncSnapshotContext()
                         val s2 = fieldState.value
                                         val fixed = s2.previewMode >= 3
@@ -818,10 +896,15 @@ class GyroHarnessActivity : ComponentActivity(), SensorEventListener, TextureVie
                                             android.widget.Toast.LENGTH_LONG,
                                         ).show()
                                     } else if (r != null) {
-                                        northHold.reset()
-                                        northHold.declaredAzDeg = r.northAzDeg
-                                        northHold.lock(SystemClock.elapsedRealtimeNanos())
-                                        northUntilMs.value = System.currentTimeMillis() + 60_000L
+                                        val name = lastSolvedZip?.substringAfterLast("/")
+                                        if (!activateNorthForResult(r.northAzDeg, name)) {
+                                            northUntilMs.value = 0L
+                                            android.widget.Toast.makeText(
+                                                this@GyroHarnessActivity,
+                                                "无法换算到当前姿态：这次拍摄没有连续姿态跟踪（解算前离开过星图页或传感器中断）。请重新拍一帧再看北向指示。",
+                                                android.widget.Toast.LENGTH_LONG,
+                                            ).show()
+                                        }
                                     }
                                 },
                                 onOpenCapturePage = { openCapturePage() },
@@ -841,10 +924,21 @@ class GyroHarnessActivity : ComponentActivity(), SensorEventListener, TextureVie
                                             android.widget.Toast.LENGTH_LONG,
                                         ).show()
                                     } else if (r != null) {
-                                        hold.reset()
-                                        hold.declaredAzDeg = r.northAzDeg
-                                        northUntilMs.value = 0L
-                                        mode.value = 2
+                                        val name = lastSolvedZip?.substringAfterLast("/")
+                                        val curAz = trackedCurrentAzimuth(r.northAzDeg, name)
+                                        if (curAz.isNaN()) {
+                                            android.widget.Toast.makeText(
+                                                this@GyroHarnessActivity,
+                                                "无法把拍摄时的方位换算到当前姿态：这次拍摄没有连续姿态跟踪。请重新拍一帧再进入守北。",
+                                                android.widget.Toast.LENGTH_LONG,
+                                            ).show()
+                                        } else {
+                                            hold.reset()
+                                            // 传当前姿态的真北，而不是拍摄姿态的真北；守北锁定前若再转动手机需重新锁定。
+                                            hold.declaredAzDeg = curAz
+                                            northUntilMs.value = 0L
+                                            mode.value = 2
+                                        }
                                     }
                                 },
                                 onLeave = {
@@ -871,6 +965,7 @@ class GyroHarnessActivity : ComponentActivity(), SensorEventListener, TextureVie
                             jointText.value = null
                                     jointRows.value = emptyList()
                                     solvedUtcMs.value = null
+                            northUntilMs.value = 0L
                                 },
                                 ntpText = ntpStatus.value,
                                 onSyncNtp = { syncNtp() },
@@ -1337,17 +1432,23 @@ class GyroHarnessActivity : ComponentActivity(), SensorEventListener, TextureVie
                     // 历史包的方位已随时间退化，只保留时间读数。
                     if (resultStale()) {
                         northHold.reset()
+                        northMarks.clear()
+                        pendingNorthMark = null
                         northUntilMs.value = 0L
-                    } else {
-                        northHold.reset()
-                        if (!outcome.steep) {
-                            northHold.declaredAzDeg = result.northAzDeg
-                            northHold.lock(SystemClock.elapsedRealtimeNanos())
-                            northUntilMs.value = System.currentTimeMillis() + 60_000L
-                        } else {
-                            // 竖持拍摄：机头 +Y 接近天顶 → 机头方位不可靠，不自动进入北向指示
+                    } else if (!outcome.steep) {
+                        // 必须用拍摄时刻的姿态书签把“拍摄姿态的真北”换算到当前姿态；
+                        // 不再在解算完成时重新 lock（那会把放平/转动后的当前姿态当拍摄姿态）。
+                        if (!activateNorthForResult(result.northAzDeg, zip.name)) {
                             northUntilMs.value = 0L
+                            android.widget.Toast.makeText(
+                                this@GyroHarnessActivity,
+                                "解算完成，但未开启北向指示：这包没有从拍摄时刻开始的连续姿态跟踪（可能解算前离开过星图页或传感器中断）。拍摄姿态的真北数值仍有效，可重拍一帧获取当前姿态北针。",
+                                android.widget.Toast.LENGTH_LONG,
+                            ).show()
                         }
+                    } else {
+                        // 竖持拍摄：机头 +Y 接近天顶 → 机头方位不可靠，不自动进入北向指示
+                        northUntilMs.value = 0L
                     }
                     lastSolvedZip = zip.absolutePath
                     com.dsh.gyroharness.android.DiagLog.i(

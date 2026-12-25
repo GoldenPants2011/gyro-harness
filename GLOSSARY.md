@@ -6,7 +6,7 @@
 2. **IMU / 相机 / 标定 / 解算术语**（§2）
 3. **业务、界面、数据与发布术语**（§3）
 4. **核心函数/类词汇表（人工整理）**（§4）
-5. **全量函数/类型符号词汇表**：[GLOSSARY_SYMBOLS.md](GLOSSARY_SYMBOLS.md) 由 `tools/build_function_index.py` 对**所有** `fun/class/object/interface` 声明提取 KDoc 摘要生成（主工程 1415 个 + 测试/离线工具 469 个）；逐条按文件/行号/签名/声明查看 [FUNCTION_INDEX.md](FUNCTION_INDEX.md)。
+5. **全量函数/类型符号词汇表**：[GLOSSARY_SYMBOLS.md](GLOSSARY_SYMBOLS.md) 由 `tools/build_function_index.py` 对**所有** `fun/class/object/interface` 声明提取 KDoc 摘要生成（主工程 1422 个 + 测试/离线工具 470 个）；逐条按文件/行号/签名/声明查看 [FUNCTION_INDEX.md](FUNCTION_INDEX.md)。
 
 > 说明：`GLOSSARY_SYMBOLS.md` 中未写 KDoc 的条目摘要为「—」，以 [FUNCTION_INDEX.md](FUNCTION_INDEX.md) 的声明与源码行号为准；本文件 §4 是人工维护的核心 API 速查。
 
@@ -101,7 +101,7 @@
 | 陀螺尺度（gyroScale） | 台架搬运自标定的陀螺比例修正（`gyroScale`/设置页可重置）。 |
 | 航向 / 倾角 / 水平 | 机头方位（度，北起顺时针）、倾角、水平状态；电子罗盘/北向指示/守北用。 |
 | 红针 / 蓝针 | 电子罗盘/北向指示：红=磁北在屏幕上的方向（优先 accel+mag；无磁力计回退系统 RV）；蓝=锁定/解算真北（陀螺跟踪）。 |
-| 守北 / 北向指示（60 s） | 锁定一次真北后陀螺短时跟踪方位（`HoldSession`/`northHold`）；过期/退化会禁用。 |
+| 守北 / 北向指示（60 s） | 锁定一次真北后陀螺短时跟踪方位（`HoldSession`/`northHold`）；过期/退化会禁用。1.64.8：星图页在按下快门时即记姿态书签并连续跟踪，解算后按同一包书签换算到当前姿态；拍后放平/转动不会再把拍摄方位当成当前方位。离开星图页、陀螺间隙或历史包不显示错误北针。 |
 | 双位置陀螺寻北（GyroNorth） | 两位置地球自转角速度差求北（`GyroNorth`/`GyroNorthSession`/`NorthScreen`）；需纬度（城市级）。 |
 | 初始对准（Aim） | 预览罗盘+俯仰辅助对准、水镜/日月候选提示。 |
 | 重力/加速度符号约定 | Android 比力：平放屏幕朝上时 a≈+9.81 沿 +Z；`HMat`/`AttitudeFromAccelMag` 约定一致。 |
@@ -211,7 +211,7 @@
 | `GyroHarnessActivity` | 主 Activity：模式路由（首页 -1/台架 0/寻北 1/守北 2/星图 3/罗盘 4/设置 5/标定 6）、传感器路由、解算 `solveBundle`、overlay、状态聚合、解算结果/参考 GNSS。 |
 | `StarFixScreen` / `NorthScreen` / `HoldScreen` / `SensorsScreen` / `HarnessScreen` / `CalibScreen` / `SettingsHubScreen` / `HomeHubScreen` | 主要 Compose 页面/模式；其中 `StarFixScreen`=星图定北、`SensorsScreen`=电子罗盘、`CalibScreen`=标定入口、`SettingsHubScreen`=设置。 |
 | `BiasCalibrationScreen` / `ProfilesScreen` / `PlumbCalibrationScreen` / `ZenithDiagramScreen` / `ZenithDiagramRenderer` / `ZenithErrorModel` | 任意姿态标定全屏页；成对 Profile；垂线评估；天顶误差示意（模型/渲染/缓存/导出）。 |
-| `SunFix.solve` / `MoonFix.solve` / `GyroNorthSession` / `GyroNorth` / `HoldSession` / `GyroHarnessSession` / `HarnessMath` (`HMat`) / `StarZenithFit` | 日月高度解算；陀螺寻北/守北/台架积分；姿态数学库（Rodrigues/attitudeFromAccelMag/northScreenDeg 等）；星图天顶星垂拟合。 |
+| `SunFix.solve` / `MoonFix.solve` / `GyroNorthSession` / `GyroNorth` / `HoldSession` / `GyroHarnessSession` / `HarnessMath` (`HMat`) / `StarZenithFit` | 日月高度解算；陀螺寻北/守北/台架积分；姿态数学库（Rodrigues/attitudeFromAccelMag/northScreenDeg 等）；星图天顶星垂拟合；1.64.8 `HoldSession` 连续跟踪书签/`declareNorthAtMark`（拍后姿态换算）。 |
 | `Theme.kt` (`HarnessMaterialTheme`, `applyTheme`, `App*` 颜色) / `Kit.kt` (`CompassDial`, `SectionCard`, `Btn`, `StatusChip`) | 深色/夜间琥珀主题与通用 Compose 控件。 |
 | `tools/offline/OfflineEvalMain` / `eval-stars.ps1` / `eval-sunmoon.ps1` / `eval-starpair.ps1` / `inspect-intrinsics.ps1` / `run-offline-eval.ps1` | 离线批量评测 CLI/脚本；`inspect`=内参审计；`stars`=星包对时/寻北；`sun/moon`=日月对时（1.64.5 起 `eval-sunmoon` 默认 `UseTruthSite=true` 逐包用可信 GNSS 真值站点，CSV 追加 `site_lat/site_lon/site_source`；固定站点用 `-UseTruthSite:$false -Lat -Lon`）；`starpair`=星对诊断。 |
 | `tools/build_function_index.py` | 生成本文档索引 `FUNCTION_INDEX.md` 与全量符号词汇表 `GLOSSARY_SYMBOLS.md`。 |

@@ -1276,63 +1276,67 @@
 | 108 | fun | `resultAgeText` | 人类可读的采集时距：「12 分钟前 / 3.2 小时前 / 4.1 天前」。 |
 | 119 | fun | `lockNeedleToResult` | — |
 | 137 | fun | `unlockNeedle` | — |
-| 191 | class | `SolveOutcome` | 一次 solveBundle 的产出（当前站点结果 / 错误 / 参考 GNSS 结果）。 |
-| 248 | fun | `evalStarVertical` | — |
-| 317 | fun | `writeStarVertical` | — |
-| 388 | fun | `onCreate` | — |
-| 933 | fun | `onSurfaceTextureAvailable` | — |
-| 940 | fun | `onSurfaceTextureSizeChanged` | — |
-| 941 | fun | `onSurfaceTextureDestroyed` | — |
-| 942 | fun | `onSurfaceTextureUpdated` | — |
-| 946 | fun | `onResume` | ------------------------------------------------------------------ 生命周期 |
-| 954 | fun | `onPause` | — |
-| 962 | fun | `onStop` | — |
-| 967 | fun | `onDestroy` | — |
-| 977 | fun | `registerSensors` | ------------------------------------------------------------------ 传感器 |
-| 991 | fun | `onSensorChanged` | — |
-| 1061 | fun | `onAccuracyChanged` | — |
-| 1065 | fun | `onPress` | ------------------------------------------------------------------ 交互 |
-| 1069 | fun | `openCapturePage` | — |
-| 1080 | fun | `bundleDir` | — |
-| 1082 | fun | `refreshBundles` | — |
-| 1089 | fun | `solveLatestBundle` | — |
-| 1100 | fun | `solveBundle` | 解算一个采集包；onDone 在成功/失败时都会回调。 |
-| 1126 | fun | `frameUtc` | 新包的 utcMs 已含曝光中点与 NTP 修正（utcCorrected）；旧包回退到墙钟+钟差。 |
-| 1143 | fun | `upFor` | — |
-| 1385 | fun | `solveSelectedBundles` | — |
-| 1445 | fun | `exportJointReport` | — |
-| 1468 | fun | `calibSummaryText` | ------------------------------------------------------------------ 标定 |
-| 1475 | fun | `gyroBiasText` | 陀螺零偏（rad/s 存储，显示成 °/s）。 |
-| 1484 | fun | `accelBiasText` | — |
-| 1493 | fun | `startSixFace` | 六面法加速度零偏：每面 **6 s 倒数**（留出翻手机的时间）+ **15 s 采集**，共 6 面。 单面平放无法分离零偏与重力，必须多面。 |
-| 1570 | fun | `continueSixFace` | 用户确认后进入下一面。 |
-| 1598 | fun | `syncGnssTime` | GNSS 对时：直接读卫星时刻（location.time 为 UTC 毫秒），**不需要网络**。 干扰/欺骗防护： - 龄期 >5 s → 视为无星或过旧，不采用； - 精度 >100 m → 视为信号差/受干扰，不采用； - 与系统钟差 >1 天 → 时刻异常，不采用； - 若已有 NTP 结果且两者相差 >5 s → 疑似干扰，不采用。 |
-| 1633 | fun | `applyGnssTimeTrust` | 通过安全闸的 GNSS 时间样本写入：按单调时钟外推到当前真实 UTC，基础不确定度 ±(100+龄期×20) ms。 |
-| 1653 | fun | `applyManualClockSync` | 手动对时：用户明确输入的 UTC（YYYY-MM-DD HH:mm:ss），只保存本 App 偏移，不改系统时间；基础不确定度按 ±750 ms 计。 |
-| 1671 | fun | `recordClockSync` | 把本次钟差写入 ClockMonitor 持久化，供完整采集页 (FieldScreen) 的曝光中点 UTC 使用。 |
-| 1682 | fun | `syncNtp` | 对时一次；成功后顺便标记两体拟合的参考时间可信。 |
-| 1712 | fun | `runTwoBodyFit` | — |
-| 1758 | fun | `writeTwoBodyExtrinsic` | 只在用户确认参考时间已校准后调用。 |
-| 1794 | fun | `startImuCalib` | — |
-| 1824 | fun | `manifestNote` | 读 zip 里的 session.json note（不解压整包；带 mtime 缓存），用于自动筛选 cal- 点阵内参包。 |
-| 1839 | fun | `isIntrinsicCalibZip` | cal- 前缀包含点阵内参、垂线/点阵板外参；内参列表只收真正的点阵内参包。 |
-| 1845 | fun | `runExtrinsicOn` | — |
-| 1888 | fun | `runIntrinsicOn` | — |
-| 1938 | fun | `applyExtrinsicConfig` | 写入外参配置（外部+私有），并使旧星垂失效；forced=二次确认后写入。 |
-| 1952 | fun | `confirmPendingExtrinsic` | — |
-| 1960 | fun | `cancelPendingExtrinsic` | — |
-| 1969 | fun | `logText` | 最近日志（供设置页弹窗查看）。 |
-| 1972 | fun | `exportDiagLog` | 导出日志到外部目录，返回路径。 |
-| 1986 | fun | `hubStatuses` | 上游 0.9.139 StatusContent 模板的数据快照。 |
-| 2029 | fun | `openStarPreview` | — |
-| 2033 | fun | `fillLocationFromSystem` | — |
-| 2049 | fun | `saveCaptureParams` | 保存当前选择的采集曝光/ISO（跨页面、重启保持）。 |
-| 2063 | fun | `headingElevationDeg` | 拍摄姿态：设备 +Y（机头）与水平面的夹角（度）。 水平持机 ≈ 0°；竖直举机对着太阳/月亮时 +Y 接近天顶 → 60°–90°。 机头方位 = 设备 +Y 在地面上的投影的方位；投影越短，对倾角越敏感、越不可靠。 |
-| 2071 | fun | `syncSnapshotContext` | 把当前站点与 NTP 钟差同步给采集控制器（写入采集包的 solve_snapshot）。 |
-| 2080 | fun | `applySite` | 切换当前站点（手动输入 / 常用站点列表）；同步解算快照上下文。 |
-| 2090 | fun | `addSite` | 手动添加一个常用站点（也用于"保存当前为站点"）。 |
-| 2102 | fun | `deleteSite` | — |
-| 2108 | fun | `importSites` | 从文件文本导入常用站点（逐行 "名称,纬度,经度" 或 JSON；重复项跳过）。 |
+| 147 | class | `NorthCaptureMark` | 拍摄时刻的姿态书签（相对方位 + 当时积分间隙数）；解算结果只能与对应包绑定。 |
+| 156 | fun | `beginNorthTrackingForCapture` | 按下快门时开始/继续连续跟踪姿态，并在拍摄时刻记书签。 不能等到解算完成才 lock：那时用户可能已把手机放平/转动，lock 会把当前姿态当成拍摄姿态。 |
+| 177 | fun | `activateNorthForResult` | 把解算出的“拍摄姿态真北”换算到当前手机姿态并开启 60 s 北向指示。 必须存在同一包的拍摄书签且陀螺从拍摄到当前无间隙；否则返回 false，绝不拿拍摄方位冒充当前方位。 |
+| 198 | fun | `trackedCurrentAzimuth` | 当前姿态真北（用于“去守北”带过去），无法连续换算时返回 NaN。 |
+| 250 | class | `SolveOutcome` | 一次 solveBundle 的产出（当前站点结果 / 错误 / 参考 GNSS 结果）。 |
+| 307 | fun | `evalStarVertical` | — |
+| 376 | fun | `writeStarVertical` | — |
+| 447 | fun | `onCreate` | — |
+| 1028 | fun | `onSurfaceTextureAvailable` | — |
+| 1035 | fun | `onSurfaceTextureSizeChanged` | — |
+| 1036 | fun | `onSurfaceTextureDestroyed` | — |
+| 1037 | fun | `onSurfaceTextureUpdated` | — |
+| 1041 | fun | `onResume` | ------------------------------------------------------------------ 生命周期 |
+| 1049 | fun | `onPause` | — |
+| 1057 | fun | `onStop` | — |
+| 1062 | fun | `onDestroy` | — |
+| 1072 | fun | `registerSensors` | ------------------------------------------------------------------ 传感器 |
+| 1086 | fun | `onSensorChanged` | — |
+| 1156 | fun | `onAccuracyChanged` | — |
+| 1160 | fun | `onPress` | ------------------------------------------------------------------ 交互 |
+| 1164 | fun | `openCapturePage` | — |
+| 1175 | fun | `bundleDir` | — |
+| 1177 | fun | `refreshBundles` | — |
+| 1184 | fun | `solveLatestBundle` | — |
+| 1195 | fun | `solveBundle` | 解算一个采集包；onDone 在成功/失败时都会回调。 |
+| 1221 | fun | `frameUtc` | 新包的 utcMs 已含曝光中点与 NTP 修正（utcCorrected）；旧包回退到墙钟+钟差。 |
+| 1238 | fun | `upFor` | — |
+| 1486 | fun | `solveSelectedBundles` | — |
+| 1546 | fun | `exportJointReport` | — |
+| 1569 | fun | `calibSummaryText` | ------------------------------------------------------------------ 标定 |
+| 1576 | fun | `gyroBiasText` | 陀螺零偏（rad/s 存储，显示成 °/s）。 |
+| 1585 | fun | `accelBiasText` | — |
+| 1594 | fun | `startSixFace` | 六面法加速度零偏：每面 **6 s 倒数**（留出翻手机的时间）+ **15 s 采集**，共 6 面。 单面平放无法分离零偏与重力，必须多面。 |
+| 1671 | fun | `continueSixFace` | 用户确认后进入下一面。 |
+| 1699 | fun | `syncGnssTime` | GNSS 对时：直接读卫星时刻（location.time 为 UTC 毫秒），**不需要网络**。 干扰/欺骗防护： - 龄期 >5 s → 视为无星或过旧，不采用； - 精度 >100 m → 视为信号差/受干扰，不采用； - 与系统钟差 >1 天 → 时刻异常，不采用； - 若已有 NTP 结果且两者相差 >5 s → 疑似干扰，不采用。 |
+| 1734 | fun | `applyGnssTimeTrust` | 通过安全闸的 GNSS 时间样本写入：按单调时钟外推到当前真实 UTC，基础不确定度 ±(100+龄期×20) ms。 |
+| 1754 | fun | `applyManualClockSync` | 手动对时：用户明确输入的 UTC（YYYY-MM-DD HH:mm:ss），只保存本 App 偏移，不改系统时间；基础不确定度按 ±750 ms 计。 |
+| 1772 | fun | `recordClockSync` | 把本次钟差写入 ClockMonitor 持久化，供完整采集页 (FieldScreen) 的曝光中点 UTC 使用。 |
+| 1783 | fun | `syncNtp` | 对时一次；成功后顺便标记两体拟合的参考时间可信。 |
+| 1813 | fun | `runTwoBodyFit` | — |
+| 1859 | fun | `writeTwoBodyExtrinsic` | 只在用户确认参考时间已校准后调用。 |
+| 1895 | fun | `startImuCalib` | — |
+| 1925 | fun | `manifestNote` | 读 zip 里的 session.json note（不解压整包；带 mtime 缓存），用于自动筛选 cal- 点阵内参包。 |
+| 1940 | fun | `isIntrinsicCalibZip` | cal- 前缀包含点阵内参、垂线/点阵板外参；内参列表只收真正的点阵内参包。 |
+| 1946 | fun | `runExtrinsicOn` | — |
+| 1989 | fun | `runIntrinsicOn` | — |
+| 2039 | fun | `applyExtrinsicConfig` | 写入外参配置（外部+私有），并使旧星垂失效；forced=二次确认后写入。 |
+| 2053 | fun | `confirmPendingExtrinsic` | — |
+| 2061 | fun | `cancelPendingExtrinsic` | — |
+| 2070 | fun | `logText` | 最近日志（供设置页弹窗查看）。 |
+| 2073 | fun | `exportDiagLog` | 导出日志到外部目录，返回路径。 |
+| 2087 | fun | `hubStatuses` | 上游 0.9.139 StatusContent 模板的数据快照。 |
+| 2130 | fun | `openStarPreview` | — |
+| 2134 | fun | `fillLocationFromSystem` | — |
+| 2150 | fun | `saveCaptureParams` | 保存当前选择的采集曝光/ISO（跨页面、重启保持）。 |
+| 2164 | fun | `headingElevationDeg` | 拍摄姿态：设备 +Y（机头）与水平面的夹角（度）。 水平持机 ≈ 0°；竖直举机对着太阳/月亮时 +Y 接近天顶 → 60°–90°。 机头方位 = 设备 +Y 在地面上的投影的方位；投影越短，对倾角越敏感、越不可靠。 |
+| 2172 | fun | `syncSnapshotContext` | 把当前站点与 NTP 钟差同步给采集控制器（写入采集包的 solve_snapshot）。 |
+| 2181 | fun | `applySite` | 切换当前站点（手动输入 / 常用站点列表）；同步解算快照上下文。 |
+| 2191 | fun | `addSite` | 手动添加一个常用站点（也用于"保存当前为站点"）。 |
+| 2203 | fun | `deleteSite` | — |
+| 2209 | fun | `importSites` | 从文件文本导入常用站点（逐行 "名称,纬度,经度" 或 JSON；重复项跳过）。 |
 
 ### `harness/GyroHarnessSession.kt`
 
@@ -1479,14 +1483,17 @@
 | 237 | fun | `reanchor` | 重锚：把"现在指的方向"重新认定为锁定方位（用户需自己对准）。 |
 | 252 | fun | `finish` | 结束本次守北，产出结果。 |
 | 278 | fun | `reset` | — |
-| 297 | fun | `takeRaw` | — |
-| 301 | fun | `currentR` | ------------------------------------------------------------------ 解算 |
-| 306 | fun | `integrateLocked` | — |
-| 326 | fun | `tiltCorrectLocked` | 用重力把姿态的"上"拉回来；只修倾角，不动方位。 |
-| 347 | fun | `snapshot` | ------------------------------------------------------------------ 快照 |
-| 419 | fun | `needleDeg` | 守北时"北针该指向屏幕的哪个角度"。逻辑封装在这里，UI 只画。 |
-| 425 | fun | `trueAzimuthDeg` | 若已声明真北方位，当前机头的真北方位 = 声明值 + 偏差。 |
-| 435 | fun | `unusedMaxGuard` | — |
+| 302 | fun | `trackAzimuthDeg` | 当前跟踪帧内设备 +Y 轴的相对方位（度，零点任意）；未跟踪返回 NaN。拍摄时刻记书签用。 |
+| 310 | fun | `integrationGaps` | 已发生的陀螺积分间隙数；书签前后数量不同说明跟踪中断过，不能用于姿态换算。 |
+| 319 | fun | `declareNorthAtMark` | 把“某次拍摄时刻的真北方位 + 当时相对方位书签”绑定到当前连续跟踪帧。 之后 [snapshot] 的北针/机头真北自动包含从拍摄时刻到现在的转动（放平、转身等）。 旧做法是在解算完成时重新 lock()：它把当前姿态当成拍摄姿态，若用户拍后放平/转动， 北针会固定偏向拍摄时的机头方位，可能错几十度。 |
+| 332 | fun | `takeRaw` | — |
+| 336 | fun | `currentR` | ------------------------------------------------------------------ 解算 |
+| 341 | fun | `integrateLocked` | — |
+| 361 | fun | `tiltCorrectLocked` | 用重力把姿态的"上"拉回来；只修倾角，不动方位。 |
+| 382 | fun | `snapshot` | ------------------------------------------------------------------ 快照 |
+| 454 | fun | `needleDeg` | 守北时"北针该指向屏幕的哪个角度"。逻辑封装在这里，UI 只画。 |
+| 460 | fun | `trueAzimuthDeg` | 若已声明真北方位，当前机头的真北方位 = 声明值 + 偏差。 |
+| 470 | fun | `unusedMaxGuard` | — |
 
 ### `harness/MoonFix.kt`
 
@@ -2726,6 +2733,12 @@
 | 行 | 类型 | 符号 | 摘要 |
 |---:|---|---|---|
 | 17 | class | `NightDiagnosticTest` | 诊断凌晨真机采集包：逐帧检测数、像星数、解算结果，验证"认出星星但匹配失败"。 |
+
+### `NorthCaptureTrackingTest.kt`
+
+| 行 | 类型 | 符号 | 摘要 |
+|---:|---|---|---|
+| 18 | class | `NorthCaptureTrackingTest` | 拍后放平/转动后解算的北向指示回归（2026-12-25）。 旧流程在解算完成时才 lock(now)：它用当前传感器姿态当参考，却把拍摄时解出的 northAzDeg 当作当前机头方位声明。拍后手机放平或转动后，北针便固定偏在拍摄时的机头方向。 新流程从按下快门的时刻开始连续跟踪，并用该时刻的相对方位书签把结果绑定到当前姿态。 |
 
 ### `offline/OfflineEvalMain.kt`
 
