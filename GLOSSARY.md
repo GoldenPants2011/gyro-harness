@@ -6,7 +6,7 @@
 2. **IMU / 相机 / 标定 / 解算术语**（§2）
 3. **业务、界面、数据与发布术语**（§3）
 4. **核心函数/类词汇表（人工整理）**（§4）
-5. **全量函数/类型符号词汇表**：[GLOSSARY_SYMBOLS.md](GLOSSARY_SYMBOLS.md) 由 `tools/build_function_index.py` 对**所有** `fun/class/object/interface` 声明提取 KDoc 摘要生成（主工程 1415 个 + 测试/离线工具 466 个）；逐条按文件/行号/签名/声明查看 [FUNCTION_INDEX.md](FUNCTION_INDEX.md)。
+5. **全量函数/类型符号词汇表**：[GLOSSARY_SYMBOLS.md](GLOSSARY_SYMBOLS.md) 由 `tools/build_function_index.py` 对**所有** `fun/class/object/interface` 声明提取 KDoc 摘要生成（主工程 1415 个 + 测试/离线工具 469 个）；逐条按文件/行号/签名/声明查看 [FUNCTION_INDEX.md](FUNCTION_INDEX.md)。
 
 > 说明：`GLOSSARY_SYMBOLS.md` 中未写 KDoc 的条目摘要为「—」，以 [FUNCTION_INDEX.md](FUNCTION_INDEX.md) 的声明与源码行号为准；本文件 §4 是人工维护的核心 API 速查。
 
@@ -39,8 +39,8 @@
 | 站心 / 地心（topocentric / geocentric） | 相对地面站点/地心；日月站心视差、方位高度使用站点坐标。 |
 | ENU / NED | 东-北-上 / 北-东-下局部地平坐标系；`V`/姿态旋转中常用 ENU。 |
 | 恒星时 / 天体时角 | LST 与天体赤经差决定时角；子午线高度模型用于 SunFix/MoonFix/两体天顶。 |
-| 视位置 / 光行时 / 周年光行差 / 折射 | 站心视位置修正链（`EphemerisProvider.*ApparentTopocentric`、`Refraction`）；星图反投影用 `Refraction.trueDirection`。1.64.5：`SunFix/MoonFix` 与 `Analyzer` 日月残差对照用 `sunApparentTopocentric/moonApparentTopocentric` + `Moon.geometricAltitudeRad`（不含折射；观测侧先扣折射），不再对站心视位置调用会重复加视差/折射的 `Moon.altitudeRad`；`altitudeRad` 仅保留给地心星历+简化视差+视高度的旧调用约定。 |
-| DE440s | NASA/JPL 行星与月球历表（32,726,016 B SPK kernel，覆盖约 1849–2150 年）；`JplEphemeris`/`SpkReader`/`EphemerisProvider` 内置自动安装并统一 Sun/Moon/Planets TOD。1.64.6：月亮 `phaseAngleRad` 由日月地心向量真实计算（此前 `eph()` 对所有天体固定 0，导致 DE440s 下月亮 `illuminatedFraction` 恒为 1.0/满月，`MoonQuality` 误拒非满月）；`moonPhaseAngleRad` 为对应私有函数。 |
+| 视位置 / 光行时 / 周年光行差 / 折射 | 站心视位置修正链（`EphemerisProvider.*ApparentTopocentric`、`Refraction`）；星图反投影用 `Refraction.trueDirection`。1.64.5：`SunFix/MoonFix` 与 `Analyzer` 日月残差对照用 `sunApparentTopocentric/moonApparentTopocentric` + `Moon.geometricAltitudeRad`（不含折射；观测侧先扣折射），不再对站心视位置调用会重复加视差/折射的 `Moon.altitudeRad`；`altitudeRad` 仅保留给地心星历+简化视差+视高度的旧调用约定。1.64.7：修正 `Precession.nutationMatrix` 旋转符号、`Aberration.earthVelocity` 的周年光行差地球速度方向（`sunLon−90°`）、`Precession.matrix` 的 `ζ/z` 顺序；修后与 Skyfield+DE440s 日/月站心视位置最大残差约 1.9″（20 项章动截断 + 年平均 β 光行差 + 无 UT1−UTC/EOP）。 |
+| DE440s | NASA/JPL 行星与月球历表（32,726,016 B SPK kernel，覆盖约 1849–2150 年）；`JplEphemeris`/`SpkReader`/`EphemerisProvider` 内置自动安装并统一 Sun/Moon/Planets TOD。1.64.6：月亮 `phaseAngleRad` 由日月地心向量真实计算（此前 `eph()` 对所有天体固定 0，导致 DE440s 下月亮 `illuminatedFraction` 恒为 1.0/满月，`MoonQuality` 误拒非满月）；`moonPhaseAngleRad` 为对应私有函数。1.64.7：日月站心视位置相对 ERFA/Skyfield 参考最大角差约 1.9″；`SkyReferenceTest` 为独立基准回归。 |
 | SPK / DAF / Type 2 | NAIF 历表文件格式（Double Precision Array File）/ Chebyshev 位置多项式段；`SpkReader` 读取。 |
 | Chebyshev（切比雪夫）多项式 | SPK Type 2 用分段切比雪夫多项式逼近位置；`SpkReader` 求值。 |
 | Meeus 算法 | 经典太阳/月亮近似历表公式；DE440s 不可用时的回退模型（精度较低）。 |
@@ -181,8 +181,8 @@
 | `StarPairGeometry.consensus` / `starPairAudit` / `rotationFromStarPair` | 星对候选姿态共识与几何审计（诊断/质量）。 |
 | `Solve.kt` 星图匹配工具 / `Triangles` | 星对夹角、星表候选匹配等。 |
 | `DeviceFrame` / `Synthetic` / `FrameAnalyzer` | 相机与设备系旋转；合成场景生成；星点检测 `FrameAnalyzer.analyze`。 |
-| `SunFix.solve` / `MoonFix.solve` / `Moon.*` / `Planets.*` / `StarFix.solve` | 太阳/月亮/行星历表与日月高度解算（1.64.5：日月用 DE440s 站心视位置 + `Moon.geometricAltitudeRad`，统一折射/视差口径；星图仍用 `SolveChain`）；星图单帧解算（`StarFix`）。 |
-| `EphemerisProvider.*` / `JplEphemeris` / `SpkReader` / `KernelInstaller` | DE440s 读取/安装/统一星历门面；`Sun/Moon/Planets` 的 TOD/站心 API；1.64.6 月亮真实月相/亮部占比修复（`moonPhaseAngleRad`、`moonGeocentricTod`、`moonApparentTopocentric`）。 |
+| `SunFix.solve` / `MoonFix.solve` / `Moon.*` / `Planets.*` / `StarFix.solve` | 太阳/月亮/行星历表与日月高度解算（1.64.5：日月用 DE440s 站心视位置 + `Moon.geometricAltitudeRad`，统一折射/视差口径；星图仍用 `SolveChain`；1.64.7：修正章动矩阵与周年光行差符号后，太阳真实包 dT 仅变化 1–3 s，星图样本 mean \|dT\| 10.40→8.66 s）；星图单帧解算（`StarFix`）。 |
+| `EphemerisProvider.*` / `JplEphemeris` / `SpkReader` / `KernelInstaller` | DE440s 读取/安装/统一星历门面；`Sun/Moon/Planets` 的 TOD/站心 API；1.64.6 月亮真实月相/亮部占比修复（`moonPhaseAngleRad`、`moonGeocentricTod`、`moonApparentTopocentric`）；1.64.7 `Precession`/`Nutation`/`Aberration` 方向与顺序修正。 |
 | `Refraction.apparent/trueDirection` / `GravityWindow` / `GravityEstimator` | 折射改正；曝光中点重力窗口/陀螺补偿。 |
 
 ### 4.2 `field/`：采集包、分析器与标定求解

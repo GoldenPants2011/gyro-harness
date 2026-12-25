@@ -297,17 +297,17 @@
 | 150 | fun | `r3` | `private fun r3(a: Double) = rotZ(-a)` |
 | 153 | fun | `matrix` | `fun matrix(jdTt: Double): Array<DoubleArray> {` |
 | 169 | fun | `nutationMatrix` | `fun nutationMatrix(jdTt: Double): Array<DoubleArray> {` |
-| 177 | fun | `icrsToTod` | `fun icrsToTod(jdTt: Double): Array<DoubleArray> =` |
-| 181 | object | `Aberration` | `object Aberration {` |
-| 183 | fun | `earthVelocity` | `fun earthVelocity(jdTt: Double): Pair<DoubleArray, Double> {` |
-| 200 | fun | `apply` | `fun apply(u: DoubleArray, jdTt: Double): DoubleArray {` |
-| 208 | object | `Refraction` | `object Refraction {` |
-| 210 | fun | `correctionArcsec` | `fun correctionArcsec(hTrueDeg: Double, pressureHpa: Double = 1010.0, tempC: Double = 10.0): Double {` |
-| 221 | fun | `apparent` | `fun apparent(` |
-| 236 | fun | `trueDirection` | `fun trueDirection(` |
-| 247 | fun | `rotateTowardZenith` | `private fun rotateTowardZenith(u: DoubleArray, zenith: DoubleArray, corr: Double): DoubleArray {` |
-| 259 | class | `SkyContext` | `class SkyContext(` |
-| 273 | fun | `at` | `fun at(utcMillis: Long, dut1Seconds: Double = 0.0, ephemerisAgeDays: Double = 0.0): SkyContext {` |
+| 180 | fun | `icrsToTod` | `fun icrsToTod(jdTt: Double): Array<DoubleArray> =` |
+| 184 | object | `Aberration` | `object Aberration {` |
+| 186 | fun | `earthVelocity` | `fun earthVelocity(jdTt: Double): Pair<DoubleArray, Double> {` |
+| 205 | fun | `apply` | `fun apply(u: DoubleArray, jdTt: Double): DoubleArray {` |
+| 213 | object | `Refraction` | `object Refraction {` |
+| 215 | fun | `correctionArcsec` | `fun correctionArcsec(hTrueDeg: Double, pressureHpa: Double = 1010.0, tempC: Double = 10.0): Double {` |
+| 226 | fun | `apparent` | `fun apparent(` |
+| 241 | fun | `trueDirection` | `fun trueDirection(` |
+| 252 | fun | `rotateTowardZenith` | `private fun rotateTowardZenith(u: DoubleArray, zenith: DoubleArray, corr: Double): DoubleArray {` |
+| 264 | class | `SkyContext` | `class SkyContext(` |
+| 278 | fun | `at` | `fun at(utcMillis: Long, dut1Seconds: Double = 0.0, ephemerisAgeDays: Double = 0.0): SkyContext {` |
 
 ### `astro/Solve.kt`
 
@@ -2840,6 +2840,14 @@
 | 26 | class | `SessionSummaryTest` | `class SessionSummaryTest {` |
 | 107 | fun | `errKm` | `fun errKm(up: DoubleArray): Double {` |
 
+### `SkyReferenceTest.kt`
+
+| 行 | 类型 | 名称 | 声明 |
+|---:|---|---|---|
+| 32 | class | `SkyReferenceTest` | `class SkyReferenceTest {` |
+| 73 | class | `Ref` | `private data class Ref(` |
+| 108 | fun | `sepArcsec` | `fun sepArcsec(raRad: Double, decRad: Double, refRaDeg: Double, refDecDeg: Double): Double =` |
+
 ### `SkyTonightTest.kt`
 
 | 行 | 类型 | 名称 | 声明 |
@@ -3198,5 +3206,5 @@
 |---:|---|---|---|
 | 16 | class | `ZenithFrameTest` | `class ZenithFrameTest {` |
 
-测试/离线工具附录合计：**466** 个声明（fun 291 / 类型 175）。
-全库合计：**1881** 个声明。
+测试/离线工具附录合计：**469** 个声明（fun 292 / 类型 177）。
+全库合计：**1884** 个声明。

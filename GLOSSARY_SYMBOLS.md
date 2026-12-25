@@ -621,7 +621,7 @@
 
 | 行 | 类型 | 符号 | 摘要 |
 |---:|---|---|---|
-| 17 | object | `AstroTime` | 天球与时间模型。 精度声明（M1）： - 岁差：IAU 2006 (P03) 完全多项式，误差 < 0.001″/世纪量级； - 章动：IAU 2000A 截断到 20 个主项（误差 < 0.1″），完整 1365 项系列属于依赖项； - 光行差：一阶年周光行差，使用低精度太阳位置（误差 < 0.01″）； - 折射：Bennett 1982 / Saemundsson 公式 + 气压温度修正。 目标 T0（3σ ≤ 0.02° = 7 |
+| 17 | object | `AstroTime` | 天球与时间模型。 精度声明（M1）： - 岁差：IAU 2006 (P03) 完全多项式，误差 < 0.001″/世纪量级； - 章动：Meeus 表 22.A（IAU 1980 20 个主项；相对 IAU 2000A 量级约 1″，完整系列属于依赖项）； - 光行差：一阶年周光行差，使用低精度太阳位置与年平均 β（相对 ERFA 误差约 0.3″）； - 折射：Bennett 1982 / Saemundsson 公式 + 气压温度修 |
 | 25 | fun | `jdFromUnixMillis` | — |
 | 27 | fun | `unixMillisFromJd` | — |
 | 30 | fun | `julianDay` | 儒略日（Meeus 7.1），月/日为整数日历日期。 |
@@ -644,17 +644,17 @@
 | 150 | fun | `r3` | — |
 | 153 | fun | `matrix` | IAU 2006 岁差（含框架偏差）矩阵：ICRS/J2000 → 当日平赤道平春分点。 |
 | 169 | fun | `nutationMatrix` | 章动矩阵：当日平赤道 → 真赤道。 |
-| 177 | fun | `icrsToTod` | ICRS → 真赤道真春分点（TOD），不含光行差。 |
-| 181 | object | `Aberration` | — |
-| 183 | fun | `earthVelocity` | 地球速度矢量方向（ICRS 单位向量）与 \|v\|/c。低精度太阳位置，误差远小于 0.01″。 |
-| 200 | fun | `apply` | 一阶年周光行差：u' = normalize(u + β − (u·β)u)。 |
-| 208 | object | `Refraction` | — |
-| 210 | fun | `correctionArcsec` | Saemundsson/Bennett 真高度修正量（角秒，正数表示星应上抬）。hTrue 单位为度。 |
-| 221 | fun | `apparent` | 把真方向抬升到视方向（本地地平坐标系内按高度角修正）。 |
-| 236 | fun | `trueDirection` | 视方向 → 真方向：观测到的星被大气抬高，反解时要朝远离天顶的方向转回。 星图识别阶段用它把观测向量变回真方向，才能和星表直接比较。 |
-| 247 | fun | `rotateTowardZenith` | — |
-| 259 | class | `SkyContext` | 某时刻的完整天球上下文；解算器只需它即可把星表位置变到观测框架。 |
-| 273 | fun | `at` | — |
+| 180 | fun | `icrsToTod` | ICRS → 真赤道真春分点（TOD），不含光行差。 |
+| 184 | object | `Aberration` | — |
+| 186 | fun | `earthVelocity` | 地球速度矢量方向（ICRS 单位向量）与 \|v\|/c。低精度太阳位置 + 年平均 β；一阶光行差误差约 0.3″ 量级。 |
+| 205 | fun | `apply` | 一阶年周光行差：u' = normalize(u + β − (u·β)u)。 |
+| 213 | object | `Refraction` | — |
+| 215 | fun | `correctionArcsec` | Saemundsson/Bennett 真高度修正量（角秒，正数表示星应上抬）。hTrue 单位为度。 |
+| 226 | fun | `apparent` | 把真方向抬升到视方向（本地地平坐标系内按高度角修正）。 |
+| 241 | fun | `trueDirection` | 视方向 → 真方向：观测到的星被大气抬高，反解时要朝远离天顶的方向转回。 星图识别阶段用它把观测向量变回真方向，才能和星表直接比较。 |
+| 252 | fun | `rotateTowardZenith` | — |
+| 264 | class | `SkyContext` | 某时刻的完整天球上下文；解算器只需它即可把星表位置变到观测框架。 |
+| 278 | fun | `at` | — |
 
 ### `astro/Solve.kt`
 
@@ -2824,6 +2824,14 @@
 |---:|---|---|---|
 | 26 | class | `SessionSummaryTest` | 汇总：每个采集包的姿态、重力偏差、用/不用外参时的定位误差。 用于判断"外参是否稳定"以及手持采集对重力估计的影响。 |
 | 107 | fun | `errKm` | — |
+
+### `SkyReferenceTest.kt`
+
+| 行 | 类型 | 符号 | 摘要 |
+|---:|---|---|---|
+| 32 | class | `SkyReferenceTest` | 独立基准回归（2026-12-25）：防止岁差/章动/光行差“方向正确但符号整体取反”。 参考值来自 ERFA 2.0.1.5（SOFA）与 Skyfield 1.55 + 同一份内置 DE440s： TT = UTC + 69.184 s、UT1 = UTC、WGS84 lat=30.8°/lon=120.7°/h=0、无折射、几何 alt/az。 当前 20 项章动截断相对 IAU 2000A 仍有约 1–1.3″ 模型差，所以端到 |
+| 73 | class | `Ref` | — |
+| 108 | fun | `sepArcsec` | — |
 
 ### `SkyTonightTest.kt`
 
