@@ -1,6 +1,6 @@
 # 北辰星图（Gyro Harness）· 星图定北 / 盲对时 / 天文与 IMU 标定
 
-> 包名：**`com.dsh.gyroharness`**（源码根包名/namespace/applicationId 均为 `com.dsh.gyroharness`） · 版本：**1.64.8（versionCode 156，本地修改版；GitHub 已发布 1.64.0/148）** · minSdk 30 / targetSdk 37
+> 包名：**`com.dsh.gyroharness`**（源码根包名/namespace/applicationId 均为 `com.dsh.gyroharness`） · 版本：**1.64.8（versionCode 156；GitHub 最新发布 1.64.8/156）** · minSdk 30 / targetSdk 37
 > 入口：`com.dsh.gyroharness.harness.GyroHarnessActivity` · 开源许可：**GPL-3.0-or-later**（见 [LICENSE](LICENSE)）
 > 关键词：星图定北、盲对时、经纬度解算、电子罗盘、IMU 标定、DE440s、HYG 星表、离线评测
 
@@ -171,6 +171,7 @@ gyro-harness/
 - [GLOSSARY.md](GLOSSARY.md)：专业术语、缩写、核心函数词汇表；全量逐符号词汇表见 [GLOSSARY_SYMBOLS.md](GLOSSARY_SYMBOLS.md)（自动生成）。
 - [FUNCTION_INDEX.md](FUNCTION_INDEX.md)：全部 Kotlin `fun/class/object/interface` 声明（按模块/文件/行号/类型/名称/声明自动生成；含主工程与测试/离线工具附录）。
 - [reference/release-notes-1.64.0.md](reference/release-notes-1.64.0.md)：1.64.0 发布说明草稿（APK SHA-256/版本/变更摘要，供 GitHub Releases 使用）。
+- [reference/release-notes-1.64.8.md](reference/release-notes-1.64.8.md)：1.64.8 发布说明（APK SHA-256/签名/相对 1.64.0 的变更与已知限制，供 GitHub Releases 使用）。
 - [tools/offline/README.md](tools/offline/README.md)：PC 离线批量评测脚本用法、输出字段、限制。
 - [reference/star-pair-vector-review.md](reference/star-pair-vector-review.md)：星对矢量天顶复核（公开脱敏副本；完整本地诊断仍在 `docs/diagnostics/`，不入 Git）。
 - [reference/timing-eval-report-20261224.md](reference/timing-eval-report-20261224.md)：历史数据对时复评报告（公开脱敏副本）。
