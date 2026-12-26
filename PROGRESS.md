@@ -9397,3 +9397,13 @@ star5615: A 1.598 / B 1.665 / C 1.841   ← 唯一 C 更差的包
   * 测试：新增 `NorthCaptureTrackingTest` 3 项（旧流程拍后转 90°仍报 136°复现；新流程书签应报 226°/蓝针+134°；倾斜姿态同姿态绑定/换包、间隙计数）。**默认全量 94 suites / 254 tests / 1 skipped / 0 failures**（53.2 s）。
 - **构建/安装**：`gyroharness-1.64.8-debug.apk`，**70,868,604 B**，SHA-256 `2562E782A76195123221784FCDE95F9676DD443F3F1132C58235F170FB0789FF`；aapt versionCode 156/versionName 1.64.8；`adb install -r` 成功（保留手机三份原包），冷启动 Status ok、topResumedActivity 正常、pid 13974、logcat 无 FATAL；未按 1.64.8 重建 release APK、未推送。
 - **边界**：已有三份 1.64.7 Zip 不含拍后 IMU，不能补出放平后蓝针；修复只对之后新拍的包生效，旧三包仍可重新解算其拍摄姿态真北（136.00°/120.39°/128.39°）。书签在按下快门时建立（比曝光中点早约 0.17 s），若按钮到曝光之间明显转动有亚度量级残差；陀螺零偏未估计（短时/60 s 量级小）；离开页面/传感器间隙/重启后不显示北针；罗盘页蓝针锁定仍是旧快照逻辑。报告：`docs/diagnostics/north-after-capture-20261225/README.md`，离线输出 `.../before/`。
+
+## 302. 公开发布：推送 main、tag v1.64.8 与 GitHub Release APK（2026-12-27 本地，1.64.8 / 156）
+
+- 用户明确授权执行推送并发布 APK 到 GitHub Releases。
+- 发布代码提交：`41424de`（1.64.8 修复）+ `e30d99e`（README 发布状态与 `reference/release-notes-1.64.8.md`）；`main` 已从 `1822dd5` 推送至 **`e30d99e`**（`1822dd5..e30d99e`），tag **`v1.64.8`**（annotated，tag 对象 `6bdca74d4876b673a294f64e61f442bb5b75b811`）指向 `e30d99e`。
+- Release 构建：`gyroharness-1.64.8-release.apk`（项目外 release keystore 正式签名）；`apksigner verify` 通过（APK Signature Scheme v2=true；证书 SHA-256 `D2:F7:52:90:41:68:38:D4:F0:2F:CF:AF:5B:95:FF:1F:E8:D4:24:F2:F5:DB:EF:4E:96:41:62:F7:FE:29:AA:E7`，与 1.64.0 同一 release 证书）；aapt `com.dsh.gyroharness` versionCode 156/versionName 1.64.8，sdk 30/target 37，labels 北辰星图；assets 含 de440s.bsp 及三套星表；默认全量 **94 suites / 254 tests / 1 skipped / 0 failures**；隐私审计 324 files / 0 findings。
+- 发布资产：**60,499,925 bytes**；SHA-256 **`43A8A8ED0604C0B6C96C09B0119CA5FB96708B7FFEE628E8B48E13DB64B3AF4A`**；GitHub Release id **`498784576`**、asset id **`948255380`**；API 返回 `state=uploaded`，`digest=sha256:43a8a8ed0604c0b6c96c09b0119ca5fb96708b7ffee628e8b48e13db64b3af4a`，与本地 APK 一致；`releases/latest` 返回 v1.64.8（非 draft、非 prerelease）。
+- Release URL：<https://github.com/GoldenPants2011/gyro-harness/releases/tag/v1.64.8>；APK 下载：<https://github.com/GoldenPants2011/gyro-harness/releases/download/v1.64.8/gyroharness-1.64.8-release.apk>；发布说明：`reference/release-notes-1.64.8.md`（已在 tag 内）。
+- 发布说明覆盖 1.64.0→1.64.8：日月站心视位置/几何高度统一与重力误差分解、真实月相角/亮部占比修复、岁差/章动/周年光行差符号与顺序复核（ERFA/Skyfield 基准）、拍时连续姿态书签修复拍后放平/转动的北向指示，以及采集/标定/GNSS 可信对时/状态模板等 UI 与工程变更；已知限制（日月对时仍非秒级、旧月亮包 0/5、20 项章动/年均 β/无 EOP/折射近似、真实点阵内参未验证、旧 Zip 无拍后 IMU、release 未在真机覆盖 debug 安装）均已注明。
+- 设备仍为本地 debug 1.64.8/156（release 与 debug 签名不同，未卸载 debug 数据去装 release；避免丢失手机采集包）。发布辅助脚本只在 ignored `app/build/astro-audit/`，不随仓库分发；不输出 token。
