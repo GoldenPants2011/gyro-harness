@@ -9407,3 +9407,10 @@ star5615: A 1.598 / B 1.665 / C 1.841   ← 唯一 C 更差的包
 - Release URL：<https://github.com/GoldenPants2011/gyro-harness/releases/tag/v1.64.8>；APK 下载：<https://github.com/GoldenPants2011/gyro-harness/releases/download/v1.64.8/gyroharness-1.64.8-release.apk>；发布说明：`reference/release-notes-1.64.8.md`（已在 tag 内）。
 - 发布说明覆盖 1.64.0→1.64.8：日月站心视位置/几何高度统一与重力误差分解、真实月相角/亮部占比修复、岁差/章动/周年光行差符号与顺序复核（ERFA/Skyfield 基准）、拍时连续姿态书签修复拍后放平/转动的北向指示，以及采集/标定/GNSS 可信对时/状态模板等 UI 与工程变更；已知限制（日月对时仍非秒级、旧月亮包 0/5、20 项章动/年均 β/无 EOP/折射近似、真实点阵内参未验证、旧 Zip 无拍后 IMU、release 未在真机覆盖 debug 安装）均已注明。
 - 设备仍为本地 debug 1.64.8/156（release 与 debug 签名不同，未卸载 debug 数据去装 release；避免丢失手机采集包）。发布辅助脚本只在 ignored `app/build/astro-audit/`，不随仓库分发；不输出 token。
+
+## 303. 隐藏空间出现本 App：安装入口改为强制主用户（2026-12-30）
+
+- 用户反馈：偶然打开手机隐藏空间，发现那里也安装了本 APP；其他 APP 只装非隐藏空间。用户随后已手动移除隐藏空间里的副本。
+- 现场核对（设备 2d9e9bde，Android 15）：`pm list users` 为 `0:机主` 与 `10:security space`；安装前备份 `package-before.txt` 显示卸载前 `User 0: installed=true` 且 **`User 10: installed=true`（ceDataInode=0/deDataInode=0，从未初始化）**；用户手动移除后 `pm list packages --user 10 com.dsh.gyroharness` 为空。工程源码检索：无 `PackageInstaller`、无 `REQUEST_INSTALL_PACKAGES`、无 APK 下载/自更新/静默安装代码；Manifest 无多用户/安装位置相关约束。第三方 APK 无法通过 Manifest 限制安装到哪个 Android 用户，目标用户由安装器决定；裸 `adb install`（尤其 `-r` 更新多用户设备时）可能把包登记到非主用户，普通应用商店/文件管理器只装当前用户。根因是**之前的安装步骤未限定 `--user 0`**，不是应用自身安装代码。
+- 修复：新增 `tools/install_device.ps1`：`-CheckOnly` 巡检各用户安装状态；安装前要求 `am get-current-user == 0`（隐藏空间/分身中拒绝）；只执行 `adb install -r --user 0 <APK>`（默认最新 release APK）；安装后精确核验 `pm list packages --user 0 com.dsh.gyroharness` 存在且 `pm list users` 中所有非 0 用户均未安装；如隐藏空间已有旧副本只警告并提示在对应空间手动卸载，不自动动其他用户数据。README §2 新增“安装到手机（强制只装主空间，不写入隐藏空间）”及手工 `--user 0`/核验命令。
+- 设备验证：`.\tools\install_device.ps1 -CheckOnly -Serial 2d9e9bde` → 当前用户 0、user 0 已安装、user 10 未安装、OK；`.\tools\install_device.ps1 -Serial 2d9e9bde` → 默认安装 `gyroharness-1.64.8-release.apk`，`Success`，安装后 user 0=True、非主用户有副本=空，OK；`pm list packages --user 10 com.dsh.gyroharness` 无输出。此次仅安装/文档脚本修复，不涉及 APK 代码与版本号，仍为 1.64.8/156；不自动改动隐藏空间。脚本与文档为本地修改（见 git）。

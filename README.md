@@ -86,6 +86,31 @@ storeType=PKCS12
 - 未提供签名配置时，`release` 会退回 `field`（debug）签名，仅用于现场测试、不可作为正式发布；正式发布前请确认 `apksigner verify --print-certs` 的证书指纹与上表一致。
 - 从 debug 签名版切换到正式 release 签名版需先卸载旧版（签名不同 Android 拒绝覆盖安装）；版本号 `appVersionCode/appVersionName` 在 `app/build.gradle.kts` 顶部集中维护。
 
+### 安装到手机（强制只装主空间，不写入隐藏空间）
+
+小米等设备的“隐藏空间 / 隐私空间 / 手机分身”是独立的 Android 用户（本机为 `user 10: security space`）。**普通第三方 APK 不能在 Manifest 或代码里限制自己被装到哪个 Android 用户**，目标用户由安装器决定；项目自身也没有自更新/APK 安装代码。裸 `adb install` 可能把包登记到非主用户，导致隐藏空间里也出现本 App；普通应用商店/文件管理器安装只装当前空间。
+
+请使用安全安装脚本（先确认手机当前在主空间）：
+
+```powershell
+. <你的工具链>/env.ps1
+.\tools\install_device.ps1 -CheckOnly    # 只检查各用户安装状态
+.\tools\install_device.ps1               # 默认安装最新 release APK，只装 user 0
+.\tools\install_device.ps1 -Apk app\build\outputs\apk\release\gyroharness-1.64.8-release.apk -Serial <设备序列号>
+```
+
+脚本会：① 要求 `am get-current-user == 0`（在隐藏空间时拒绝安装）；② 只执行 `adb install -r --user 0 <APK>`；③ 安装后核对 `pm list packages --user 0 com.dsh.gyroharness` 存在，且 `pm list users` 中所有非 0 用户（如 `user 10: security space`）均未安装；④ 若隐藏空间已有旧副本只警告，请在对应空间手动卸载，不自动改动其他用户数据。
+
+对应的手工命令（不要把裸 `adb install` 用在多用户设备上）：
+
+```powershell
+adb shell am get-current-user                         # 必须是 0（主空间/机主）
+adb shell pm list users                                # 查看所有用户，隐藏空间常见为 user 10
+adb install -r --user 0 app\build\outputs\apk\release\gyroharness-1.64.8-release.apk
+adb shell pm list packages --user 0 com.dsh.gyroharness
+adb shell pm list packages --user 10 com.dsh.gyroharness   # 应无输出
+```
+
 ---
 
 ## 3. 代码结构

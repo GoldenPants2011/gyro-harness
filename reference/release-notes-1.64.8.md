@@ -8,6 +8,7 @@
 - SHA-256（APK）：`43A8A8ED0604C0B6C96C09B0119CA5FB96708B7FFEE628E8B48E13DB64B3AF4A`
 - 签名：APK Signature Scheme v2（`apksigner verify` 通过）；证书 DN `CN=Gyro Harness Release, OU=Android, O=GoldenPants2011, C=CN`；证书 SHA-256 `D2:F7:52:90:41:68:38:D4:F0:2F:CF:AF:5B:95:FF:1F:E8:D4:24:F2:F5:DB:EF:4E:96:41:62:F7:FE:29:AA:E7`
 - 升级注意：本包使用项目外的正式 release 密钥签名，与此前本地 debug/field 签名不同。**已装本地 debug 版的手机不能直接覆盖安装**；请先备份需要保留的采集包与设置，再卸载旧 debug 包安装本 release 包。与 1.64.0 正式 release 使用同一 release 密钥，但本版本未在真机做 1.64.0→1.64.8 覆盖升级测试。keystore 与密码位于项目外并需离线备份。
+- ADB/多用户安装注意：小米等设备的隐藏空间/隐私空间/手机分身是独立 Android 用户（常见为 `user 10: security space`）。**不要直接使用裸 `adb install`**（可能登记到非主用户）；请先在主空间运行 `tools/install_device.ps1`，或手工 `adb install -r --user 0 gyroharness-1.64.8-release.apk`，并用 `pm list packages --user 10 com.dsh.gyroharness` 确认隐藏空间无安装。普通应用商店/文件管理器安装只装当前空间。详见仓库 README「安装到手机（强制只装主空间，不写入隐藏空间）」。
 
 ## 相对 1.64.0 的要点
 
